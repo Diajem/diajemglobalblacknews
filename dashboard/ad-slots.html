@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ad Slots — Diajem Dashboard</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body>
+<div class="d-layout">
+
+  <nav class="d-sidebar">
+    <div class="d-sidebar__logo"><span class="wordmark"><img src="/assets/images/diajem-logo.png" alt="Diajem Global Black News" height="38" style="height:38px;width:auto;display:block"></span><span class="sub">Editorial Dashboard</span></div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Overview</div>
+      <ul class="d-nav"><li><a href="/dashboard"><span class="icon">📊</span> Overview</a></li></ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Content</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/rss"><span class="icon">📡</span> RSS Inbox</a></li>
+        <li><a href="/dashboard/stories"><span class="icon">📋</span> Stories</a></li>
+        <li><a href="/dashboard/articles"><span class="icon">📰</span> Articles</a></li>
+        <li><a href="/dashboard/article-edit"><span class="icon">✏️</span> New Article</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Production</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/scripts"><span class="icon">🎬</span> Video Scripts</a></li>
+        <li><a href="/dashboard/media"><span class="icon">🖼️</span> Media Library</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Monetisation</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/settings"><span class="icon">⚙️</span> Settings</a></li>
+        <li><a href="/dashboard/ad-slots" class="active"><span class="icon">💰</span> Ad Slots</a></li>
+        <li><a href="/dashboard/affiliates"><span class="icon">🔗</span> Affiliates</a></li>
+        <li><a href="/dashboard/banners"><span class="icon">🖼️</span> Banners</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <ul class="d-nav"><li><a href="/" target="_blank"><span class="icon">🌍</span> View Website</a></li></ul>
+    </div>
+    <div class="d-sidebar__user">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div><div class="name" id="sidebar-user-name">Loading…</div><div class="role" id="sidebar-user-role"></div></div>
+      <button class="logout-btn" id="logout-btn">⏻</button>
+    </div>
+  </nav>
+
+  <div class="d-main">
+    <div class="d-topbar">
+      <span class="d-topbar__title">Ad Slots</span>
+    </div>
+
+    <div class="d-content">
+      <div class="d-page-header">
+        <div>
+          <h1>Ad Slots Manager</h1>
+          <p>Paste AdSense unit code or any ad network HTML into each slot. Changes go live immediately — no HTML editing required.</p>
+        </div>
+      </div>
+      <div id="slots-mount">
+        <div style="text-align:center;padding:3rem;color:var(--text-light)">Loading…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/dashboard.js"></script>
+<script>
+initDashboard(async () => {
+  await loadSlots();
+});
+
+async function loadSlots() {
+  try {
+    const slots = await DashAPI.getAdSlots();
+    const locationLabels = {
+      'article-top':    'Article Page — Top (below headline & featured image, before body)',
+      'article-mid':    'Article Page — Mid (halfway through article body)',
+      'article-bottom': 'Article Page — Bottom (after article, before related)',
+      'sidebar-rect-1': 'Sidebar — Rectangle 1 (300×250)',
+      'sidebar-rect-2': 'Sidebar — Rectangle 2 (300×250)',
+      'sidebar-leader': 'Sidebar — Leaderboard (300×600)',
+      'homepage-banner':'Homepage — Top Banner',
+    };
+
+    document.getElementById('slots-mount').innerHTML = slots.map(slot => `
+      <div class="panel" style="margin-bottom:1.25rem">
+        <div class="panel-header" style="justify-content:space-between;align-items:center">
+          <div>
+            <h2 style="font-size:1rem">${slot.name}</h2>
+            <p style="font-size:0.75rem;color:var(--text-light);margin-top:0.2rem">${locationLabels[slot.location] || slot.location}</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.75rem">
+            <select class="form-select" id="status-${slot.id}" style="width:auto;font-size:0.78rem">
+              <option value="1" ${slot.status ? 'selected' : ''}>Active</option>
+              <option value="0" ${!slot.status ? 'selected' : ''}>Inactive</option>
+            </select>
+            <select class="form-select" id="network-${slot.id}" style="width:auto;font-size:0.78rem">
+              <option value="adsense" ${slot.network==='adsense'?'selected':''}>Google AdSense</option>
+              <option value="affiliate" ${slot.network==='affiliate'?'selected':''}>Affiliate / Custom</option>
+              <option value="direct" ${slot.network==='direct'?'selected':''}>Direct Ad</option>
+              <option value="banner" ${slot.network==='banner'?'selected':''}>Banner Rotator</option>
+            </select>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="form-group">
+            <label class="form-label">Ad Unit Code</label>
+            <textarea class="form-input" id="code-${slot.id}" rows="5" style="font-family:monospace;font-size:0.78rem;resize:vertical" placeholder="Paste your AdSense &lt;ins&gt; tag, HTML banner code, or leave empty to use AdSense Auto Ads">${(slot.code||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea>
+            <p style="font-size:0.72rem;color:var(--text-light);margin-top:0.3rem">Paste your AdSense &lt;ins&gt; tag or any HTML ad code here. Leave empty to inherit from AdSense Auto Ads.</p>
+          </div>
+          <button class="btn btn--gold btn--sm" onclick="saveSlot(${slot.id})">Save Slot</button>
+        </div>
+      </div>`).join('');
+  } catch(err) {
+    document.getElementById('slots-mount').innerHTML = `<p style="color:var(--red)">${err.message}</p>`;
+  }
+}
+
+async function saveSlot(id) {
+  const code = document.getElementById(`code-${id}`).value;
+  const status = parseInt(document.getElementById(`status-${id}`).value);
+  const network = document.getElementById(`network-${id}`).value;
+  try {
+    await DashAPI.updateAdSlot(id, { code, status, network });
+    Toast.success('Ad slot saved — live immediately');
+  } catch(err) {
+    Toast.error(err.message);
+  }
+}
+</script>
+</body>
+</html>

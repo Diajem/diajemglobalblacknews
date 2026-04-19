@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Article — Diajem Global Black News</title>
+  <meta name="description" content="">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <!-- AdSense: publisher ID injected by JS from settings -->
+  <script id="adsense-script-slot" data-loaded="0"></script>
+</head>
+<body>
+
+<div id="header-mount"></div>
+
+<div class="content-layout" id="article-layout">
+
+  <!-- Main Column -->
+  <article class="content-main" id="article-main">
+    <div class="loading-shimmer skeleton-text short" style="width:120px;margin-bottom:1rem"></div>
+    <div class="loading-shimmer skeleton-text" style="height:2rem;margin-bottom:0.5rem"></div>
+    <div class="loading-shimmer skeleton-text medium" style="height:2rem;margin-bottom:1.5rem"></div>
+    <div class="loading-shimmer skeleton-card" style="height:400px;margin-bottom:1.5rem"></div>
+    <div class="loading-shimmer skeleton-text" style="margin-bottom:0.5rem"></div>
+    <div class="loading-shimmer skeleton-text" style="margin-bottom:0.5rem"></div>
+    <div class="loading-shimmer skeleton-text medium" style="margin-bottom:0.5rem"></div>
+    <div class="loading-shimmer skeleton-text short"></div>
+  </article>
+
+  <!-- Sidebar -->
+  <aside class="content-sidebar" id="article-sidebar">
+    <!-- Latest Headlines -->
+    <div class="sidebar-widget" id="sidebar-latest-widget">
+      <h3 class="sidebar-widget__title">Latest Headlines</h3>
+      <div class="sidebar-headline-list" id="sidebar-latest"></div>
+    </div>
+
+    <!-- Sidebar Ad 1 (300x250) -->
+    <div class="sidebar-ad-slot sidebar-ad-slot--300x250" id="sidebar-ad-1"></div>
+
+    <!-- Trending Stories -->
+    <div class="sidebar-widget sidebar-widget--trending">
+      <h3 class="sidebar-widget__title">Trending Now</h3>
+      <div class="sidebar-trending-list" id="sidebar-trending"></div>
+    </div>
+
+    <!-- Diajem TV Widget -->
+    <div class="sidebar-widget sidebar-widget--tv">
+      <h3 class="sidebar-widget__title">▶ Diajem TV</h3>
+      <div class="sidebar-tv-grid" id="sidebar-tv-grid">
+        <div style="font-size:0.75rem;color:var(--gray-400);padding:0.5rem 0">Loading videos…</div>
+      </div>
+      <div style="margin-top:0.75rem;text-align:center">
+        <a href="/diajem-tv" style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--red)">Watch All Videos →</a>
+      </div>
+    </div>
+
+    <!-- Newsletter Signup -->
+    <div class="sidebar-newsletter" id="sidebar-newsletter" style="display:none">
+      <h3>Stay Informed</h3>
+      <p>Get the latest Black world news delivered to your inbox.</p>
+      <form class="sidebar-newsletter__form" id="newsletter-form">
+        <input type="email" placeholder="Your email address" required id="newsletter-email">
+        <button type="submit">Subscribe Free</button>
+      </form>
+    </div>
+
+    <!-- Sidebar Ad 2 (300x250) -->
+    <div class="sidebar-ad-slot sidebar-ad-slot--300x250" id="sidebar-ad-2"></div>
+
+    <!-- Sponsor Box -->
+    <div class="sidebar-sponsor-box" id="sidebar-sponsor" style="display:none">
+      <p>Advertisement</p>
+      <div id="sidebar-ad-3"></div>
+    </div>
+
+    <!-- Amazon Store Widget -->
+    <div class="sidebar-widget" id="amazon-sidebar-widget" style="display:none">
+      <h3 class="sidebar-widget__title">From Our Store</h3>
+      <div id="amazon-products-list"></div>
+      <p style="font-size:0.65rem;color:var(--gray-400);margin-top:0.75rem;line-height:1.4">As an Amazon Associate Diajem earns from qualifying purchases</p>
+    </div>
+
+    <!-- Sidebar Ad 3 (300x600) -->
+    <div class="sidebar-ad-slot sidebar-ad-slot--300x600" id="sidebar-ad-leaderboard"></div>
+  </aside>
+
+</div>
+
+<div id="footer-mount"></div>
+
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/amazon-widget.js"></script>
+<script>
+(async function() {
+  document.getElementById('header-mount').innerHTML = renderHeader();
+
+  const params = new URLSearchParams(window.location.search);
+  const slug = params.get('slug');
+
+  if (!slug) {
+    document.getElementById('article-main').innerHTML = `<div class="empty-state"><h3>Article not found</h3><p><a href="/">Return to homepage</a></p></div>`;
+    return;
+  }
+
+  // Load everything in parallel
+  const [result, latest, trending, tvNews, tvSports, settings, adSlots] = await Promise.all([
+    API.getArticle(slug).catch(() => null),
+    API.getLatest(5).catch(() => []),
+    API.getTrending(5).catch(() => []),
+    API.getYouTubeFeed('news').catch(() => []),
+    API.getYouTubeFeed('sports').catch(() => []),
+    API.getSettings().catch(() => ({})),
+    API.getAdSlots().catch(() => ({})),
+  ]);
+  // Combine both TV channels, sort by date, take 3 most recent
+  const tvVideos = [...tvNews.map(v => ({...v, channelName: v.channelName || 'Diajem News'})),
+                    ...tvSports.map(v => ({...v, channelName: v.channelName || 'Diajem Sports'}))]
+    .sort((a, b) => new Date(b.published) - new Date(a.published))
+    .slice(0, 3);
+
+  // Inject AdSense if enabled
+  if (settings.adsense?.enabled && settings.adsense?.publisher_id) {
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${settings.adsense.publisher_id}`;
+    s.crossOrigin = 'anonymous';
+    document.head.appendChild(s);
+  }
+
+  document.getElementById('footer-mount').innerHTML = renderFooter(settings);
+
+  // ── Sidebar: Latest Headlines ────────────────────────────────
+  const sidebarLatestEl = document.getElementById('sidebar-latest');
+  if (sidebarLatestEl && latest.length) {
+    sidebarLatestEl.innerHTML = latest.map(a => `
+      <a href="/article?slug=${a.slug}" class="sidebar-headline-item">
+        <div class="sidebar-headline-item__img">
+          ${a.primary_image_url
+            ? `<img src="${a.primary_image_url}" alt="${a.headline}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.parentElement.style.background='var(--gray-200)';this.remove()">`
+            : `<div style="background:var(--gray-200);width:100%;height:100%"></div>`}
+        </div>
+        <div class="sidebar-headline-item__body">
+          <div class="sidebar-headline-item__cat">${catLabel(a.category)}</div>
+          <div class="sidebar-headline-item__title">${a.headline}</div>
+        </div>
+      </a>`).join('');
+  }
+
+  // ── Sidebar: Trending ────────────────────────────────────────
+  const trendingEl = document.getElementById('sidebar-trending');
+  if (trendingEl && trending.length) {
+    trendingEl.innerHTML = trending.map((a, i) => `
+      <a href="/article?slug=${a.slug}" class="sidebar-trending-item">
+        <span class="sidebar-trending-num">${String(i + 1).padStart(2, '0')}</span>
+        <div class="sidebar-trending-item__title">${a.headline}</div>
+      </a>`).join('');
+  }
+
+  // ── Sidebar: Diajem TV ───────────────────────────────────────
+  const tvEl = document.getElementById('sidebar-tv-grid');
+  if (tvEl && tvVideos.length) {
+    tvEl.innerHTML = tvVideos.map(v => `
+      <a href="${v.link}" target="_blank" rel="noopener" class="sidebar-tv-item">
+        <div class="sidebar-tv-item__thumb">
+          <img src="${v.thumbnail}" alt="${v.title}" loading="lazy">
+        </div>
+        <div class="sidebar-tv-item__body">
+          <div class="sidebar-tv-item__title">${v.title}</div>
+          <div class="sidebar-tv-channel">${v.channelName || 'Diajem TV'}</div>
+        </div>
+      </a>`).join('');
+  } else if (tvEl) {
+    tvEl.innerHTML = '<div style="font-size:0.75rem;color:var(--gray-400);padding:0.5rem 0">No videos yet — <a href="/diajem-tv" style="color:var(--red)">visit Diajem TV</a></div>';
+  }
+
+  // ── Sidebar: Newsletter ──────────────────────────────────────
+  if (settings.newsletter?.active) {
+    document.getElementById('sidebar-newsletter').style.display = '';
+    document.getElementById('newsletter-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('newsletter-email').value.trim();
+      if (!email || !settings.newsletter.endpoint) return;
+      try {
+        await fetch(settings.newsletter.endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        document.getElementById('sidebar-newsletter').innerHTML = '<p style="color:var(--gold);text-align:center;font-size:0.85rem;padding:0.5rem 0">Thank you for subscribing!</p>';
+      } catch(e) {}
+    });
+  }
+
+  // ── Sidebar: Ad slots from DB ────────────────────────────────
+  function renderAdSlotCode(elId, location) {
+    const slot = adSlots[location];
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (slot?.code) {
+      el.innerHTML = slot.code;
+    }
+  }
+  renderAdSlotCode('sidebar-ad-1', 'sidebar-rect-1');
+  renderAdSlotCode('sidebar-ad-2', 'sidebar-rect-2');
+  renderAdSlotCode('sidebar-ad-leaderboard', 'sidebar-leader');
+
+  if (!result || !result.article) {
+    document.getElementById('article-main').innerHTML = `
+      <div class="empty-state">
+        <h3>Article not found</h3>
+        <p>This article may have been removed or the URL is incorrect.</p>
+        <p style="margin-top:1rem"><a href="/" class="btn btn--primary">Return to homepage</a></p>
+      </div>`;
+    return;
+  }
+
+  const { article, related } = result;
+
+  // Debug: log image URLs to browser console
+  console.log('[Article] ID:', article.id, '| Slug:', article.slug);
+  console.log('[Article] primary_image_url:', article.primary_image_url || 'MISSING');
+  console.log('[Article] secondary_image_url:', article.secondary_image_url || 'MISSING');
+
+  // Update page meta
+  document.title = `${article.headline} — Diajem Global Black News`;
+  document.querySelector('meta[name="description"]').content = article.standfirst || '';
+
+  const addMeta = (prop, content) => {
+    let el = document.querySelector(`meta[property="${prop}"]`);
+    if (!el) { el = document.createElement('meta'); el.setAttribute('property', prop); document.head.appendChild(el); }
+    el.content = content;
+  };
+  addMeta('og:title', article.headline);
+  addMeta('og:description', article.standfirst || '');
+  if (article.primary_image_url) addMeta('og:image', article.primary_image_url);
+
+  // Active category in nav
+  document.querySelectorAll('.cat-nav a, .site-nav a').forEach(a => {
+    if (a.getAttribute('data-cat') === article.category) a.classList.add('active');
+    else a.classList.remove('active');
+  });
+
+  // Helpers
+  const catLabelFn = slug => {
+    const map = { africa:'Africa',caribbean:'Caribbean',diaspora:'Diaspora',sports:'Sports',culture:'Culture','ai-technology':'AI & Technology',finance:'Finance',travel:'Travel','health-wellbeing':'Health & Wellbeing','diajem-tv':'Diajem TV',podcast:'Podcast' };
+    return map[slug] || slug;
+  };
+  const pubDate = article.published_at ? new Date(article.published_at) : null;
+  const dateStr = pubDate ? pubDate.toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' }) : '';
+  const timeStr = pubDate ? pubDate.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' }) : '';
+  const shareUrl = encodeURIComponent(window.location.href);
+  const shareTitle = encodeURIComponent(article.headline);
+
+  // ── Ad zone helper — 3 zones only, simple visible placeholders ──
+  const AD_ZONE_HTML = `<div class="ad-zone" style="background:#f5f5f5;border:2px dashed #ccc;padding:20px;text-align:center;margin:20px 0;font-family:sans-serif;font-size:0.8rem;color:#aaa;letter-spacing:0.05em">ADVERTISEMENT</div>`;
+
+  // Use configured ad slot code if available, otherwise placeholder
+  function makeAdZone(slot) {
+    const slotCode = adSlots[slot]?.code;
+    if (slotCode && slotCode.trim()) return `<div class="ad-zone" data-slot="${slot}">${slotCode}</div>`;
+    return AD_ZONE_HTML.replace('class="ad-zone"', `class="ad-zone" data-slot="${slot}"`);
+  }
+
+  // Split article body and inject: ad after 3rd <p>, secondary image, news box
+  function splitBodyForInjection(bodyHtml, secondaryImageHtml, newsBoxHtml, adMidHtml) {
+    const parts = bodyHtml.split(/(?<=<\/(?:p|h[2-6]|blockquote)>)/i).filter(b => b.trim());
+
+    // Short articles: just append ad at end
+    if (parts.length < 4) {
+      return bodyHtml + (adMidHtml || '');
+    }
+
+    const adAt  = 2;  // after 3rd </p> (index 2)
+    const imgAt = Math.max(adAt + 2, Math.floor(parts.length / 2));
+    const boxAt = Math.max(imgAt + 1, Math.floor(parts.length * 0.7));
+
+    const result = [];
+    parts.forEach((block, i) => {
+      result.push(block);
+      if (i === adAt && adMidHtml)                   result.push(adMidHtml);
+      if (i === imgAt - 1 && secondaryImageHtml)     result.push(secondaryImageHtml);
+      if (i === boxAt - 1 && newsBoxHtml)            result.push(newsBoxHtml);
+    });
+    return result.join('');
+  }
+
+  // Build in-article news box
+  let newsBoxHtml = '';
+  try {
+    const relatedForBox = related && related.length >= 4 ? related : latest.slice(0, 4);
+    if (relatedForBox && relatedForBox.length) {
+      newsBoxHtml = `
+        <div class="article-news-box">
+          <div class="article-news-box__header">
+            <span>You May Also Like</span>
+            <a href="/category/${article.category}">More from ${catLabelFn(article.category)} →</a>
+          </div>
+          <div class="article-news-box__grid">
+            ${relatedForBox.slice(0, 4).map(r => `
+              <a href="/article?slug=${r.slug}" class="news-box-card">
+                <div class="news-box-card__img">
+                  ${r.primary_image_url
+                    ? `<img src="${r.primary_image_url}" alt="${r.headline}" loading="lazy">`
+                    : `<div style="background:var(--gray-200);width:100%;height:100%"></div>`}
+                </div>
+                <div class="news-box-card__headline">${r.headline}</div>
+              </a>`).join('')}
+          </div>
+        </div>`;
+    }
+  } catch(e) {}
+
+  // Build secondary image HTML
+  let secImageHtml = '';
+  if (article.secondary_image_url) {
+    secImageHtml = `
+      <figure class="article-secondary-image">
+        <img src="${article.secondary_image_url}" alt="${article.secondary_image_alt || article.headline}" loading="lazy"
+          onerror="console.error('[IMG] Secondary image failed:', this.src); this.closest('figure').style.display='none';"
+          onload="console.log('[IMG] Secondary image loaded OK:', this.src)">
+        ${article.secondary_image_alt || article.secondary_image_credit
+          ? `<figcaption>${article.secondary_image_alt || ''}${article.secondary_image_credit ? ` — Credit: ${article.secondary_image_credit}` : ''}</figcaption>`
+          : ''}
+      </figure>`;
+  }
+
+  const adMidHtml = makeAdZone('article-mid');
+  const bodyWithInjections = splitBodyForInjection(article.body || '<p>Full article content coming soon.</p>', secImageHtml, newsBoxHtml, adMidHtml);
+
+  document.getElementById('article-main').innerHTML = `
+    <nav class="article-breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span>›</span>
+      <a href="/category/${article.category}">${catLabelFn(article.category)}</a>
+      ${article.subcategory ? `<span>›</span><a href="/category/${article.category}?sub=${article.subcategory}">${article.subcategory.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</a>` : ''}
+    </nav>
+
+    <div class="article-meta" style="margin-bottom:0.75rem;padding:0;border:none">
+      <span class="cat-badge" data-cat="${article.category}">${catLabelFn(article.category)}</span>
+      ${article.content_type ? `<span style="font-size:0.72rem;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.08em">${article.content_type.replace(/-/g,' ')}</span>` : ''}
+    </div>
+
+    <h1 class="article-headline">${article.headline}</h1>
+
+    ${article.standfirst ? `<p class="article-standfirst">${article.standfirst}</p>` : ''}
+
+    <div class="article-meta">
+      <strong>${article.author || 'Diajem Editorial'}</strong>
+      <span class="separator">·</span>
+      <span>${dateStr}${timeStr ? ` at ${timeStr}` : ''}</span>
+      ${article.read_time ? `<span class="separator">·</span><span>${article.read_time} min read</span>` : ''}
+      <div class="article-share">
+        <a class="share-btn" href="https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareTitle}" target="_blank" rel="noopener">𝕏 Share</a>
+        <a class="share-btn" href="https://www.facebook.com/sharer/sharer.php?u=${shareUrl}" target="_blank" rel="noopener">f Share</a>
+        <a class="share-btn" href="https://wa.me/?text=${shareTitle}%20${shareUrl}" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+
+    <div class="article-featured-image">
+      ${isPlaceholderImage(article.primary_image_url)
+        ? `<div class="article-cat-bg" style="background:${catColor(article.category)}">
+             <span>${catLabel(article.category)}</span>
+           </div>`
+        : `<img src="${article.primary_image_url}"
+             alt="${(article.primary_image_alt || article.headline || '').replace(/"/g, '&quot;')}"
+             style="width:100%;max-height:500px;object-fit:cover;display:block"
+             loading="eager"
+             onerror="_cardImgErr(this,'${article.category || 'default'}')"
+             onload="console.log('[IMG] Primary image loaded OK:', this.src)">`
+      }
+      ${(article.primary_image_credit || article.image_source_url)
+        ? `<p class="article-image-credit">${article.primary_image_credit ? `Image: ${article.primary_image_credit}` : 'Image credit'}${article.image_source_url ? ` | <a href="${article.image_source_url}" target="_blank" rel="noopener noreferrer" style="color:inherit">Source</a>` : ''}</p>`
+        : ''}
+    </div>
+
+    ${makeAdZone('article-top')}
+
+    <div class="article-body">
+      ${bodyWithInjections}
+    </div>
+
+    ${article.tagsArray && article.tagsArray.length ? `
+      <div class="article-tags">
+        <span class="article-tags__label">Tags</span>
+        ${article.tagsArray.map(t => `<a href="/search?q=${encodeURIComponent(t)}" class="tag-pill">${t}</a>`).join('')}
+      </div>` : ''}
+
+    ${makeAdZone('article-bottom')}
+
+    <div id="amazon-article-banner"></div>
+
+    ${related && related.length ? `
+      <div class="related-section">
+        <h2>More from ${catLabelFn(article.category)}</h2>
+        <div class="related-grid">
+          ${related.map(a => renderArticleCard(a)).join('')}
+        </div>
+      </div>` : ''}
+  `;
+
+  // ── Amazon widgets ───────────────────────────────────────────
+  loadAmazonWidgets(article.category);
+
+  // Init AdSense ads if enabled
+  if (settings.adsense?.enabled && window.adsbygoogle) {
+    try {
+      document.querySelectorAll('ins.adsbygoogle').forEach(() => {
+        (adsbygoogle = window.adsbygoogle || []).push({});
+      });
+    } catch(e) {}
+  }
+})();
+</script>
+</body>
+</html>

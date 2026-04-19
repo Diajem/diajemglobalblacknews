@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Article — Diajem Dashboard</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body>
+<div class="d-layout">
+
+  <nav class="d-sidebar">
+    <div class="d-sidebar__logo"><span class="wordmark"><img src="/assets/images/diajem-logo.png" alt="Diajem Global Black News" height="38" style="height:38px;width:auto;display:block"></span><span class="sub">Editorial Dashboard</span></div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Overview</div>
+      <ul class="d-nav"><li><a href="/dashboard"><span class="icon">📊</span> Overview</a></li></ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Content</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/rss"><span class="icon">📡</span> RSS Inbox</a></li>
+        <li><a href="/dashboard/stories"><span class="icon">📋</span> Stories</a></li>
+        <li><a href="/dashboard/articles"><span class="icon">📰</span> Articles</a></li>
+        <li><a href="/dashboard/article-edit" class="active"><span class="icon">✏️</span> New Article</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Production</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/scripts"><span class="icon">🎬</span> Video Scripts</a></li>
+        <li><a href="/dashboard/media"><span class="icon">🖼️</span> Media Library</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Monetisation</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/settings"><span class="icon">⚙️</span> Settings</a></li>
+        <li><a href="/dashboard/ad-slots"><span class="icon">💰</span> Ad Slots</a></li>
+        <li><a href="/dashboard/affiliates"><span class="icon">🔗</span> Affiliates</a></li>
+        <li><a href="/dashboard/banners"><span class="icon">🖼️</span> Banners</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <ul class="d-nav"><li><a href="/" target="_blank"><span class="icon">🌍</span> View Website</a></li></ul>
+    </div>
+    <div class="d-sidebar__user">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div><div class="name" id="sidebar-user-name">Loading…</div><div class="role" id="sidebar-user-role"></div></div>
+      <button class="logout-btn" id="logout-btn">⏻</button>
+    </div>
+  </nav>
+
+  <div class="d-main">
+    <div class="d-topbar">
+      <span class="d-topbar__title" id="page-title">New Article</span>
+      <div class="d-topbar__actions">
+        <span id="save-status" style="font-size:0.75rem;color:var(--text-muted)"></span>
+        <button class="btn btn--outline btn--sm" id="save-draft-btn">Save Draft</button>
+        <button class="btn btn--success btn--sm" id="publish-btn">Publish</button>
+        <button class="btn btn--ghost btn--sm" id="gen-script-btn" style="display:none" title="Generate Video Script">🎬 Video Script</button>
+        <button class="btn btn--ghost btn--sm" id="gen-podcast-btn" style="display:none" title="Generate Podcast Script">🎙 Podcast Script</button>
+        <a href="/dashboard/articles" class="btn btn--ghost btn--sm">← Articles</a>
+      </div>
+    </div>
+
+    <div class="d-content">
+      <div id="article-form-wrap">
+        <div style="text-align:center;padding:3rem;color:var(--text-light)">Loading…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/dashboard.js"></script>
+<script>
+const urlParams = new URLSearchParams(window.location.search);
+const articleId = urlParams.get('id');
+let editor = null;
+let currentArticle = null;
+
+initDashboard(async (user) => {
+  // Load article if editing
+  if (articleId) {
+    document.getElementById('page-title').textContent = 'Edit Article';
+    try {
+      currentArticle = await DashAPI.getArticle(articleId);
+    } catch(err) {
+      Toast.error('Failed to load article: ' + err.message);
+    }
+  }
+
+  renderForm(currentArticle);
+
+  // Save draft
+  document.getElementById('save-draft-btn').addEventListener('click', async () => {
+    await saveArticle('draft');
+  });
+
+  // Publish
+  document.getElementById('publish-btn').addEventListener('click', async () => {
+    const saved = await saveArticle('published');
+    if (saved && articleId) {
+      try { await DashAPI.publishArticle(currentArticle?.id || articleId); } catch(e) {}
+    }
+  });
+
+  // Show script buttons only when editing an existing article
+  if (articleId) {
+    document.getElementById('gen-script-btn').style.display = '';
+    document.getElementById('gen-podcast-btn').style.display = '';
+  }
+
+  document.getElementById('gen-script-btn').addEventListener('click', async () => {
+    const id = currentArticle?.id || articleId;
+    if (!id) { Toast.error('Save the article first'); return; }
+    const btn = document.getElementById('gen-script-btn');
+    btn.disabled = true; btn.textContent = '…';
+    try {
+      const r = await DashAPI.articleToScript(id, { script_type: 'video' });
+      Toast.success('Video script created');
+      window.location.href = `/dashboard/scripts?id=${r.scriptId}`;
+    } catch(err) {
+      Toast.error(err.message);
+      btn.disabled = false; btn.textContent = '🎬 Video Script';
+    }
+  });
+
+  document.getElementById('gen-podcast-btn').addEventListener('click', async () => {
+    const id = currentArticle?.id || articleId;
+    if (!id) { Toast.error('Save the article first'); return; }
+    const btn = document.getElementById('gen-podcast-btn');
+    btn.disabled = true; btn.textContent = '…';
+    try {
+      const r = await DashAPI.articleToScript(id, { script_type: 'podcast' });
+      Toast.success('Podcast script created — marked as pending until podcast channel is live');
+      window.location.href = `/dashboard/scripts?id=${r.scriptId}`;
+    } catch(err) {
+      Toast.error(err.message);
+      btn.disabled = false; btn.textContent = '🎙 Podcast Script';
+    }
+  });
+});
+
+function renderForm(a) {
+  const wrap = document.getElementById('article-form-wrap');
+  wrap.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:1.5rem;align-items:start">
+
+      <!-- Left: Content -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem">
+
+        <!-- Headline -->
+        <div class="form-group" style="margin:0">
+          <label class="form-label" for="f-headline">Headline <span class="required">*</span></label>
+          <input class="form-input" id="f-headline" type="text" placeholder="Write a compelling headline…" style="font-size:1rem;font-weight:600" value="${esc(a?.headline||'')}">
+        </div>
+
+        <!-- Standfirst -->
+        <div class="form-group" style="margin:0">
+          <label class="form-label" for="f-standfirst">Standfirst / Subheadline</label>
+          <textarea class="form-textarea" id="f-standfirst" placeholder="A one-or-two sentence summary that draws readers in…" style="min-height:70px">${esc(a?.standfirst||'')}</textarea>
+        </div>
+
+        <!-- Body -->
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.4rem">
+            <label class="form-label" style="margin:0">Article Body</label>
+            <span id="editor-body-wordcount" style="font-size:0.72rem;color:var(--text-light)"></span>
+          </div>
+          <div class="editor-toolbar" id="editor-toolbar">
+            <button data-cmd="bold" title="Bold"><strong>B</strong></button>
+            <button data-cmd="italic" title="Italic"><em>I</em></button>
+            <button data-cmd="underline" title="Underline"><u>U</u></button>
+            <div class="sep"></div>
+            <button data-cmd="h2" title="Heading 2">H2</button>
+            <button data-cmd="h3" title="Heading 3">H3</button>
+            <button data-cmd="p" title="Paragraph">P</button>
+            <div class="sep"></div>
+            <button data-cmd="ul" title="Bullet list">• List</button>
+            <button data-cmd="ol" title="Numbered list">1. List</button>
+            <button data-cmd="blockquote" title="Quote">" Quote</button>
+            <div class="sep"></div>
+            <button data-cmd="link" title="Add link">🔗 Link</button>
+            <button data-cmd="unlink" title="Remove link">✕ Link</button>
+          </div>
+          <div class="editor-body" id="editor-body" tabindex="0">${a?.body||''}</div>
+        </div>
+
+      </div>
+
+      <!-- Right: Metadata -->
+      <div style="display:flex;flex-direction:column;gap:1rem;position:sticky;top:calc(var(--header-h) + 1rem)">
+
+        <!-- Status indicator -->
+        <div class="panel">
+          <div class="panel-body" style="padding:0.75rem 1rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem">
+              <span class="form-label" style="margin:0">Status</span>
+              <span id="status-badge-display">${statusBadge(a?.status||'draft')}</span>
+            </div>
+            ${a?.published_at ? `<div style="font-size:0.72rem;color:var(--text-muted)">Published: ${formatDate(a.published_at,true)}</div>` : ''}
+            ${a?.slug ? `<div style="font-size:0.72rem;color:var(--text-muted);word-break:break-all;margin-top:0.25rem">Slug: <code>${a.slug}</code></div>` : ''}
+            ${a?.slug && a?.status==='published' ? `<a href="/article?slug=${a.slug}" target="_blank" style="font-size:0.75rem;color:var(--gold-dark);display:block;margin-top:0.4rem">View on site ↗</a>` : ''}
+          </div>
+        </div>
+
+        <!-- Category -->
+        <div class="panel">
+          <div class="panel-header" style="padding:0.65rem 1rem"><h2 style="font-size:0.82rem">Category</h2></div>
+          <div class="panel-body" style="padding:0.75rem 1rem;display:flex;flex-direction:column;gap:0.65rem">
+            <div>
+              <label class="form-label" for="f-category">Category</label>
+              <select class="form-select" id="f-category"></select>
+            </div>
+            <div>
+              <label class="form-label" for="f-subcategory">Subcategory</label>
+              <select class="form-select" id="f-subcategory"></select>
+            </div>
+            <div>
+              <label class="form-label" for="f-content-type">Content Type</label>
+              <select class="form-select" id="f-content-type">
+                <option value="breaking-news" ${a?.content_type==='breaking-news'?'selected':''}>Breaking News</option>
+                <option value="feature" ${a?.content_type==='feature'?'selected':''}>Feature</option>
+                <option value="analysis" ${a?.content_type==='analysis'?'selected':''}>Analysis</option>
+                <option value="opinion" ${a?.content_type==='opinion'?'selected':''}>Opinion</option>
+                <option value="interview" ${a?.content_type==='interview'?'selected':''}>Interview</option>
+                <option value="match-report" ${a?.content_type==='match-report'?'selected':''}>Match Report</option>
+                <option value="explainer" ${a?.content_type==='explainer'?'selected':''}>Explainer</option>
+                <option value="investigation" ${a?.content_type==='investigation'?'selected':''}>Investigation</option>
+                <option value="profile" ${a?.content_type==='profile'?'selected':''}>Profile</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Author & Tags -->
+        <div class="panel">
+          <div class="panel-header" style="padding:0.65rem 1rem"><h2 style="font-size:0.82rem">Author & Tags</h2></div>
+          <div class="panel-body" style="padding:0.75rem 1rem;display:flex;flex-direction:column;gap:0.65rem">
+            <div>
+              <label class="form-label" for="f-author">Author</label>
+              <input class="form-input" id="f-author" type="text" value="${esc(a?.author||'Diajem Editorial')}">
+            </div>
+            <div>
+              <label class="form-label" for="f-region">Region</label>
+              <input class="form-input" id="f-region" type="text" placeholder="e.g. Africa, Caribbean, Europe" value="${esc(a?.region||'')}">
+            </div>
+            <div>
+              <label class="form-label" for="f-country">Country</label>
+              <input class="form-input" id="f-country" type="text" placeholder="e.g. Nigeria, Jamaica" value="${esc(a?.country||'')}">
+            </div>
+            <div>
+              <label class="form-label" for="f-tags">Tags <span class="form-hint" style="text-transform:none;font-weight:400">Comma-separated</span></label>
+              <input class="form-input" id="f-tags" type="text" placeholder="Africa, Nigeria, politics…" value="${esc(a?.tags||'')}">
+            </div>
+            <div class="form-check">
+              <input type="checkbox" id="f-featured" ${a?.featured?'checked':''}>
+              <label for="f-featured">⭐ Feature this article</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Image -->
+        <div class="panel">
+          <div class="panel-header" style="padding:0.65rem 1rem"><h2 style="font-size:0.82rem">Primary Image</h2></div>
+          <div class="panel-body" style="padding:0.75rem 1rem;display:flex;flex-direction:column;gap:0.65rem">
+
+            ${!a?.primary_image_url ? `
+            <div id="no-image-warning" style="background:#fff3cd;border:1px solid #ffc107;border-radius:4px;padding:0.6rem 0.8rem;font-size:0.78rem;color:#856404;display:flex;align-items:center;gap:0.5rem">
+              <span style="font-size:1rem">⚠</span>
+              <span><strong>No image assigned.</strong> Please upload or paste a relevant image before publishing.</span>
+            </div>` : ''}
+            ${a?.image_source_url ? `
+            <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:4px;padding:0.55rem 0.75rem;font-size:0.75rem;color:#0369a1;display:flex;align-items:center;gap:0.5rem">
+              <span>🔗</span>
+              <span><strong>Auto-fetched from source</strong> — replace if needed. <a href="${esc(a.image_source_url)}" target="_blank" rel="noopener" style="color:#0369a1">View source article →</a></span>
+            </div>` : (a?.primary_image_rights === 'uncertain' ? `
+            <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:4px;padding:0.6rem 0.8rem;font-size:0.78rem;color:#856404;display:flex;align-items:center;gap:0.5rem">
+              <span style="font-size:1rem">⚠</span>
+              <span><strong>Image needs review.</strong> This image came from an RSS source — verify you have rights to use it before publishing. Replace with your own image if unsure.</span>
+            </div>` : '')}
+
+            <div class="image-preview-box" id="primary-image-preview">
+              ${a?.primary_image_url ? `<img src="${esc(a.primary_image_url)}" alt=""><button class="remove-image" id="remove-primary-img">✕</button>` : '<div class="placeholder">No image set</div>'}
+            </div>
+
+            <!-- Upload button -->
+            <div>
+              <label style="display:block;width:100%;padding:0.65rem;background:var(--gold);color:var(--black);border:none;border-radius:4px;font-size:0.82rem;font-weight:700;cursor:pointer;text-align:center;box-sizing:border-box">
+                ↑ Upload Primary Image
+                <input type="file" id="f-primary-image-file" accept="image/*" style="display:none">
+              </label>
+              <div id="upload-primary-status" style="font-size:0.72rem;color:var(--gray-400);margin-top:0.25rem;min-height:1em"></div>
+            </div>
+
+            <div>
+              <label class="form-label" for="f-primary-image-url">Or paste image URL</label>
+              <div style="display:flex;gap:0.4rem">
+                <input class="form-input" id="f-primary-image-url" type="url" placeholder="https://…" value="${esc(a?.primary_image_url||'')}" style="flex:1">
+              </div>
+            </div>
+
+            <!-- Image guidelines -->
+            <div style="background:#f8f4ff;border-left:3px solid #7c3aed;padding:0.6rem 0.75rem;font-size:0.72rem;color:#4b5563;border-radius:0 4px 4px 0;line-height:1.5">
+              <strong style="color:#5b21b6">Image guidelines:</strong> Use only rights-cleared images — your own photography, licensed stock (Getty, Shutterstock), or Creative Commons. Avoid wire service photos (AP, Reuters, AFP) unless you hold a licence. Choose images that are culturally respectful and directly relevant to the story.
+            </div>
+
+            <div>
+              <label class="form-label" for="f-primary-image-credit">Credit / Source outlet</label>
+              <input class="form-input" id="f-primary-image-credit" type="text" placeholder="Getty / AFP / BBC Africa / Black Enterprise" value="${esc(a?.primary_image_credit||'')}">
+            </div>
+            <div>
+              <label class="form-label" for="f-image-source-url">Source article URL <span style="font-weight:400;color:var(--gray-400)">(auto-filled)</span></label>
+              <input class="form-input" id="f-image-source-url" type="url" placeholder="https://…" value="${esc(a?.image_source_url||'')}">
+            </div>
+            <div>
+              <label class="form-label" for="f-primary-image-alt">Alt Text</label>
+              <input class="form-input" id="f-primary-image-alt" type="text" placeholder="Describe the image…" value="${esc(a?.primary_image_alt||'')}">
+            </div>
+            <div>
+              <label class="form-label" for="f-primary-image-rights">Rights Status</label>
+              <select class="form-select" id="f-primary-image-rights">
+                <option value="uncertain" ${(a?.primary_image_rights||'uncertain')==='uncertain'?'selected':''}>Uncertain</option>
+                <option value="licensed" ${a?.primary_image_rights==='licensed'?'selected':''}>Licensed</option>
+                <option value="own" ${a?.primary_image_rights==='own'?'selected':''}>Own / Original</option>
+                <option value="creative-commons" ${a?.primary_image_rights==='creative-commons'?'selected':''}>Creative Commons</option>
+                <option value="public-domain" ${a?.primary_image_rights==='public-domain'?'selected':''}>Public Domain</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>`;
+
+  // Init rich editor
+  editor = initRichEditor('editor-body', 'editor-toolbar');
+
+  // Build category selects
+  buildCategorySelects('f-category', 'f-subcategory', a?.category, a?.subcategory);
+
+  // Primary image preview on URL change
+  document.getElementById('f-primary-image-url').addEventListener('input', (e) => {
+    const url = e.target.value.trim();
+    const preview = document.getElementById('primary-image-preview');
+    if (url) {
+      preview.innerHTML = `<img src="${url}" alt="" onerror="this.style.display='none'"><button class="remove-image" id="remove-primary-img">✕</button>`;
+      document.getElementById('no-image-warning')?.remove();
+      bindRemovePrimary();
+    } else {
+      preview.innerHTML = '<div class="placeholder">No image set</div>';
+    }
+  });
+
+  bindRemovePrimary();
+
+  // File upload
+  document.getElementById('f-primary-image-file')?.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const statusEl = document.getElementById('upload-primary-status');
+    statusEl.textContent = 'Uploading…';
+    statusEl.style.color = 'var(--gray-400)';
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await fetch('/api/dashboard/media/upload', { method: 'POST', body: fd });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      const url = data.url || data.item?.url;
+      if (!url) throw new Error('No URL in response');
+      document.getElementById('f-primary-image-url').value = url;
+      document.getElementById('f-primary-image-url').dispatchEvent(new Event('input'));
+      statusEl.textContent = 'Uploaded successfully';
+      statusEl.style.color = '#16a34a';
+      document.getElementById('no-image-warning')?.remove();
+    } catch(err) {
+      statusEl.textContent = 'Upload failed: ' + err.message;
+      statusEl.style.color = '#dc2626';
+    }
+  });
+}
+
+function generateUnsplashUrl(headline, category, size) {
+  const stopWords = new Set([
+    'the','a','an','and','or','but','in','on','at','to','for','of','with','by','from','as',
+    'is','was','are','were','be','been','being','have','has','had','do','does','did',
+    'will','would','could','should','may','might','this','that','these','those','its',
+    'how','what','when','where','who','which','i','we','you','he','she','they','up',
+    'out','if','about','into','through','during','before','after','between','both',
+    'more','most','other','some','such','no','nor','not','only','same','so','than',
+    'too','very','just','because','while','sets','new','breaks','records','says',
+    'amid','over','after','than','amid','from','show'
+  ]);
+
+  const catTerms = {
+    'africa': 'africa', 'caribbean': 'caribbean', 'diaspora': 'london,community',
+    'sports': 'sports,stadium', 'culture': 'music,art', 'ai-technology': 'technology,innovation',
+    'finance': 'finance,business', 'travel': 'travel,landscape', 'health-wellbeing': 'health,wellness',
+  };
+
+  const words = headline.toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(w => w.length > 3 && !stopWords.has(w));
+
+  const terms = words.slice(0, 3);
+  const catDefault = catTerms[category];
+  if (catDefault && terms.length < 3) {
+    catDefault.split(',').forEach(t => { if (!terms.includes(t)) terms.push(t); });
+  }
+
+  return `https://source.unsplash.com/featured/${size || '1200x600'}/?${terms.slice(0, 4).join(',')}`;
+}
+
+function bindRemovePrimary() {
+  const btn = document.getElementById('remove-primary-img');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      document.getElementById('f-primary-image-url').value = '';
+      document.getElementById('primary-image-preview').innerHTML = '<div class="placeholder">No image set</div>';
+    });
+  }
+}
+
+function esc(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function saveArticle(statusOverride) {
+  const saveStatus = document.getElementById('save-status');
+  saveStatus.textContent = 'Saving…';
+
+  const body = {
+    headline: document.getElementById('f-headline')?.value.trim(),
+    standfirst: document.getElementById('f-standfirst')?.value.trim(),
+    body: editor ? editor.html : document.getElementById('editor-body')?.innerHTML || '',
+    author: document.getElementById('f-author')?.value.trim(),
+    category: document.getElementById('f-category')?.value,
+    subcategory: document.getElementById('f-subcategory')?.value,
+    region: document.getElementById('f-region')?.value.trim(),
+    country: document.getElementById('f-country')?.value.trim(),
+    content_type: document.getElementById('f-content-type')?.value,
+    tags: document.getElementById('f-tags')?.value.trim(),
+    featured: document.getElementById('f-featured')?.checked ? 1 : 0,
+    primary_image_url: document.getElementById('f-primary-image-url')?.value.trim(),
+    primary_image_credit: document.getElementById('f-primary-image-credit')?.value.trim(),
+    primary_image_alt: document.getElementById('f-primary-image-alt')?.value.trim(),
+    primary_image_rights: document.getElementById('f-primary-image-rights')?.value,
+    image_source_url: document.getElementById('f-image-source-url')?.value.trim(),
+    status: statusOverride || 'draft',
+  };
+
+  if (!body.headline) {
+    Toast.error('Headline is required');
+    saveStatus.textContent = '';
+    return false;
+  }
+
+  try {
+    let result;
+    if (currentArticle?.id || articleId) {
+      const id = currentArticle?.id || articleId;
+      result = await DashAPI.updateArticle(id, body);
+      if (!currentArticle) currentArticle = { id, slug: result.slug };
+    } else {
+      result = await DashAPI.createArticle(body);
+      currentArticle = { id: result.id, slug: result.slug };
+      window.history.replaceState({}, '', `/dashboard/article-edit?id=${result.id}`);
+    }
+
+    const badgeEl = document.getElementById('status-badge-display');
+    if (badgeEl) badgeEl.innerHTML = statusBadge(body.status);
+
+    saveStatus.textContent = `Saved ${new Date().toLocaleTimeString()}`;
+    if (body.status === 'published') {
+      Toast.success('Article published!');
+    } else {
+      Toast.success('Draft saved');
+    }
+    return true;
+  } catch(err) {
+    Toast.error('Save failed: ' + err.message);
+    saveStatus.textContent = 'Save failed';
+    return false;
+  }
+}
+</script>
+</body>
+</html>

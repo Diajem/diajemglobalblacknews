@@ -1,0 +1,23 @@
+{
+  "site": {
+    "name": "Diajem Global Black News",
+    "tagline": "History That Shakes The Black World",
+    "description": "Connecting Africa, the Caribbean, and the Diaspora in one editorial ecosystem.",
+    "url": "http://localhost:3000",
+    "defaultAuthor": "Diajem Editorial",
+    "adsensePublisherId": "ca-pub-XXXXXXXXXXXXXXXXX",
+    "logoText": "DIAJEM",
+    "contactEmail": "editorial@diajemnews.com"
+  },
+  "social": {
+    "youtube": "https://youtube.com/@diajemnews",
+    "instagram": "https://instagram.com/diajemnews",
+    "twitter": "https://x.com/diajemnews",
+    "facebook": "https://facebook.com/diajemnews",
+    "tiktok": "https://tiktok.com/@diajemnews"
+  },
+  "pagination": {
+    "storiesPerPage": 12,
+    "articlesPerPage": 12
+  }
+}

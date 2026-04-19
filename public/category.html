@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Category — Diajem Global Black News</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <style>
+    .sub-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .sub-nav a {
+      padding: 0.3rem 0.85rem;
+      border-radius: 100px;
+      border: 1px solid var(--gray-200);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--gray-600);
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .sub-nav a:hover,
+    .sub-nav a.active {
+      background: var(--black);
+      color: var(--white);
+      border-color: var(--black);
+    }
+    .cat-hero {
+      background: var(--black);
+      color: var(--white);
+      padding: 2.5rem var(--gutter);
+      margin-bottom: 0;
+      border-bottom: 3px solid var(--gold);
+    }
+    .cat-hero h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .cat-hero p { font-size: 0.9rem; color: rgba(255,255,255,0.6); margin-top: 0.4rem; }
+    .articles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 900px) { .articles-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 580px) { .articles-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div id="header-mount"></div>
+
+<div class="cat-hero" id="cat-hero">
+  <div class="container">
+    <div class="loading-shimmer" style="width:200px;height:2.5rem;border-radius:4px;margin-bottom:0.5rem"></div>
+    <div class="loading-shimmer" style="width:300px;height:1rem;border-radius:4px;opacity:0.4"></div>
+  </div>
+</div>
+
+<main class="container" style="margin-top:2rem">
+
+  <!-- Sub-categories -->
+  <div class="sub-nav" id="sub-nav"></div>
+
+  <!-- Article Grid -->
+  <div id="articles-container">
+    <div class="articles-grid">
+      ${[1,2,3,4,5,6].map(() => `
+        <div class="article-card" style="pointer-events:none">
+          <div class="article-card__image loading-shimmer" style="aspect-ratio:16/9"></div>
+          <div class="article-card__body">
+            <div class="loading-shimmer skeleton-text short" style="margin-bottom:0.5rem"></div>
+            <div class="loading-shimmer skeleton-text"></div>
+            <div class="loading-shimmer skeleton-text medium"></div>
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <div id="pagination-mount"></div>
+
+</main>
+
+<div id="footer-mount"></div>
+
+<script src="/assets/js/api.js"></script>
+<script>
+const CATEGORY_DESCRIPTIONS = {
+  africa: 'News, analysis and features from across the African continent — from politics and business to culture and development.',
+  caribbean: 'Comprehensive coverage of Caribbean nations, politics, economics, and island culture.',
+  diaspora: 'Stories from Black communities across the UK, USA, Canada, Europe and beyond.',
+  sports: 'Football, athletics, and sport featuring Black athletes and African teams on the world stage.',
+  culture: 'Music, film, fashion, food, literature — the richness of Black cultural life, globally.',
+  'ai-technology': 'Technology, AI, startups and innovation from an African and global perspective.',
+  finance: 'Markets, entrepreneurship, African business, and financial empowerment for the diaspora.',
+  travel: 'Travel destinations, airlines, hotels, and visa guides for the global Black traveller.',
+  'health-wellbeing': 'Public health, mental wellbeing, nutrition and healthcare across the Black world.',
+  'diajem-tv': 'Video journalism, documentaries, interviews and news bulletins from Diajem TV.',
+  podcast: 'Long-form conversations, analysis and special series from Diajem Podcast.'
+};
+
+const SUBCATEGORY_DATA = {
+  africa: [{slug:'nigeria',name:'Nigeria'},{slug:'west-africa',name:'West Africa'},{slug:'east-africa',name:'East Africa'},{slug:'southern-africa',name:'Southern Africa'},{slug:'north-africa',name:'North Africa'},{slug:'african-union',name:'African Union'},{slug:'politics',name:'Politics'},{slug:'business-economy',name:'Business & Economy'},{slug:'security-conflict',name:'Security & Conflict'},{slug:'development',name:'Development'}],
+  caribbean: [{slug:'jamaica',name:'Jamaica'},{slug:'trinidad-tobago',name:'T&T'},{slug:'barbados',name:'Barbados'},{slug:'haiti',name:'Haiti'},{slug:'cuba',name:'Cuba'},{slug:'regional-affairs',name:'Regional Affairs'},{slug:'tourism',name:'Tourism'},{slug:'business',name:'Business'}],
+  diaspora: [{slug:'uk',name:'UK'},{slug:'usa',name:'USA'},{slug:'canada',name:'Canada'},{slug:'europe',name:'Europe'},{slug:'black-communities',name:'Black Communities'},{slug:'black-business',name:'Black Business'},{slug:'immigration',name:'Immigration'},{slug:'education',name:'Education'},{slug:'identity-race',name:'Identity & Race'}],
+  sports: [{slug:'premier-league',name:'Premier League'},{slug:'la-liga',name:'La Liga'},{slug:'champions-league',name:'Champions League'},{slug:'afcon',name:'AFCON'},{slug:'world-cup',name:'World Cup'},{slug:'african-football',name:'African Football'},{slug:'transfers',name:'Transfers'},{slug:'match-reports',name:'Match Reports'}],
+  culture: [{slug:'music',name:'Music'},{slug:'film',name:'Film'},{slug:'fashion',name:'Fashion'},{slug:'food',name:'Food'},{slug:'literature',name:'Literature'},{slug:'heritage',name:'Heritage'}],
+  'ai-technology': [{slug:'ai-tools',name:'AI Tools'},{slug:'startups',name:'Startups'},{slug:'big-tech',name:'Big Tech'},{slug:'innovation',name:'Innovation'},{slug:'policy',name:'Policy'}],
+  finance: [{slug:'markets',name:'Markets'},{slug:'personal-finance',name:'Personal Finance'},{slug:'african-business',name:'African Business'},{slug:'diaspora-wealth',name:'Diaspora Wealth'},{slug:'investing',name:'Investing'},{slug:'entrepreneurship',name:'Entrepreneurship'}],
+  travel: [{slug:'destinations',name:'Destinations'},{slug:'airlines',name:'Airlines'},{slug:'visa-migration',name:'Visa & Migration'},{slug:'africa-travel',name:'Africa Travel'},{slug:'caribbean-travel',name:'Caribbean Travel'}],
+  'health-wellbeing': [{slug:'public-health',name:'Public Health'},{slug:'mental-health',name:'Mental Health'},{slug:'nutrition',name:'Nutrition'},{slug:'fitness',name:'Fitness'}],
+};
+
+(async function() {
+  // Get category from URL path (/category/africa) or param
+  const pathParts = window.location.pathname.split('/').filter(Boolean);
+  const cat = pathParts[pathParts.length - 1] || new URLSearchParams(window.location.search).get('cat') || 'africa';
+  const params = new URLSearchParams(window.location.search);
+  const sub = params.get('sub') || '';
+
+  const catNames = { africa:'Africa', caribbean:'Caribbean', diaspora:'Diaspora', sports:'Sports', culture:'Culture', 'ai-technology':'AI & Technology', finance:'Finance', travel:'Travel', 'health-wellbeing':'Health & Wellbeing', 'diajem-tv':'Diajem TV', podcast:'Podcast' };
+  const catName = catNames[cat] || cat;
+
+  document.title = `${catName} — Diajem Global Black News`;
+
+  // Header
+  document.getElementById('header-mount').innerHTML = renderHeader(cat);
+
+  // Cat hero
+  document.getElementById('cat-hero').innerHTML = `
+    <div class="container">
+      <h1>${catName}</h1>
+      <p>${CATEGORY_DESCRIPTIONS[cat] || ''}</p>
+    </div>`;
+
+  // Sub-nav
+  const subs = SUBCATEGORY_DATA[cat] || [];
+  const subNavEl = document.getElementById('sub-nav');
+  if (subs.length) {
+    subNavEl.innerHTML =
+      `<a href="/category/${cat}" class="${!sub ? 'active' : ''}">All</a>` +
+      subs.map(s => `<a href="/category/${cat}?sub=${s.slug}" class="${sub === s.slug ? 'active' : ''}">${s.name}</a>`).join('');
+  }
+
+  let currentPage = 1;
+
+  async function loadPage(page) {
+    currentPage = page;
+    const container = document.getElementById('articles-container');
+    container.innerHTML = `<div class="articles-grid">${[1,2,3,4,5,6].map(() => `
+      <div class="article-card" style="pointer-events:none">
+        <div class="article-card__image loading-shimmer" style="aspect-ratio:16/9"></div>
+        <div class="article-card__body">
+          <div class="loading-shimmer skeleton-text short" style="margin-bottom:0.5rem"></div>
+          <div class="loading-shimmer skeleton-text"></div>
+          <div class="loading-shimmer skeleton-text medium"></div>
+        </div>
+      </div>`).join('')}</div>`;
+
+    const apiParams = { category: cat, page, limit: 12 };
+    if (sub) apiParams.subcategory = sub;
+
+    const data = await API.getArticles(apiParams).catch(() => ({ articles: [], pagination: { page:1, pages:1, total:0 } }));
+
+    if (!data.articles.length) {
+      container.innerHTML = `<div class="empty-state"><h3>No articles yet</h3><p>We're working on bringing you the latest ${catName} news. Check back soon.</p></div>`;
+      document.getElementById('pagination-mount').innerHTML = '';
+      return;
+    }
+
+    container.innerHTML = `<div class="articles-grid">${data.articles.map(a => renderArticleCard(a)).join('')}</div>`;
+
+    // Pagination
+    const paginEl = document.getElementById('pagination-mount');
+    paginEl.innerHTML = renderPagination(data.pagination, (p) => loadPage(p));
+    paginEl.querySelectorAll('a[data-page]').forEach(a => {
+      a.addEventListener('click', e => { e.preventDefault(); loadPage(parseInt(a.dataset.page)); window.scrollTo(0,0); });
+    });
+  }
+
+  // Footer
+  const settings = await API.getSettings().catch(() => ({}));
+  document.getElementById('footer-mount').innerHTML = renderFooter(settings);
+
+  loadPage(1);
+})();
+</script>
+</body>
+</html>

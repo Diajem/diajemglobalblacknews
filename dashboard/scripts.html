@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Video Scripts — Diajem Dashboard</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body>
+<div class="d-layout">
+
+  <nav class="d-sidebar">
+    <div class="d-sidebar__logo"><span class="wordmark"><img src="/assets/images/diajem-logo.png" alt="Diajem Global Black News" height="38" style="height:38px;width:auto;display:block"></span><span class="sub">Editorial Dashboard</span></div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Overview</div>
+      <ul class="d-nav"><li><a href="/dashboard"><span class="icon">📊</span> Overview</a></li></ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Content</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/rss"><span class="icon">📡</span> RSS Inbox</a></li>
+        <li><a href="/dashboard/stories"><span class="icon">📋</span> Stories</a></li>
+        <li><a href="/dashboard/articles"><span class="icon">📰</span> Articles</a></li>
+        <li><a href="/dashboard/article-edit"><span class="icon">✏️</span> New Article</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Production</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/scripts" class="active"><span class="icon">🎬</span> Video Scripts</a></li>
+        <li><a href="/dashboard/media"><span class="icon">🖼️</span> Media Library</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Monetisation</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/settings"><span class="icon">⚙️</span> Settings</a></li>
+        <li><a href="/dashboard/ad-slots"><span class="icon">💰</span> Ad Slots</a></li>
+        <li><a href="/dashboard/affiliates"><span class="icon">🔗</span> Affiliates</a></li>
+        <li><a href="/dashboard/banners"><span class="icon">🖼️</span> Banners</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <ul class="d-nav"><li><a href="/" target="_blank"><span class="icon">🌍</span> View Website</a></li></ul>
+    </div>
+    <div class="d-sidebar__user">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div><div class="name" id="sidebar-user-name">Loading…</div><div class="role" id="sidebar-user-role"></div></div>
+      <button class="logout-btn" id="logout-btn">⏻</button>
+    </div>
+  </nav>
+
+  <div class="d-main">
+    <div class="d-topbar">
+      <span class="d-topbar__title">Video Scripts</span>
+      <div class="d-topbar__actions">
+        <button class="btn btn--gold btn--sm" id="new-script-btn">+ New Script</button>
+      </div>
+    </div>
+
+    <div class="d-content">
+      <div class="d-page-header">
+        <div><h1>Video Scripts</h1><p>Write and manage video scripts for Diajem TV production.</p></div>
+      </div>
+
+      <!-- Filters -->
+      <div class="d-filters">
+        <select class="form-select" id="filter-status">
+          <option value="">All Status</option>
+          <option value="script-needed">Script Needed</option>
+          <option value="ready">Ready</option>
+          <option value="filming">Filming</option>
+          <option value="editing">Editing</option>
+          <option value="done">Done</option>
+        </select>
+      </div>
+
+      <div class="panel">
+        <div class="d-table-wrap">
+          <table class="d-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Script Title / Article</th>
+                <th>Status</th>
+                <th>Assigned To</th>
+                <th class="col-date">Created</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="scripts-tbody">
+              <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-light)">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div id="pagination-mount"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Script Editor Modal -->
+<div class="modal-overlay hidden" id="script-modal">
+  <div class="modal modal--lg">
+    <div class="modal-header">
+      <h3 id="script-modal-title">Script Editor</h3>
+      <button class="modal-close" id="script-modal-close">✕</button>
+    </div>
+    <div class="modal-body" id="script-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn--outline" id="script-cancel-btn">Cancel</button>
+      <button class="btn btn--gold" id="script-save-btn">Save Script</button>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/dashboard.js"></script>
+<script>
+let currentPage = 1;
+let editingScriptId = null;
+
+initDashboard(async () => {
+  document.getElementById('filter-status').addEventListener('change', () => loadScripts(1));
+  document.getElementById('new-script-btn').addEventListener('click', () => openScriptModal(null));
+  document.getElementById('script-modal-close').addEventListener('click', closeScriptModal);
+  document.getElementById('script-cancel-btn').addEventListener('click', closeScriptModal);
+  document.getElementById('script-modal').addEventListener('click', e => { if(e.target===document.getElementById('script-modal')) closeScriptModal(); });
+  document.getElementById('script-save-btn').addEventListener('click', saveScript);
+
+  loadScripts(1);
+});
+
+async function loadScripts(page) {
+  currentPage = page;
+  const tbody = document.getElementById('scripts-tbody');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-light)">Loading…</td></tr>';
+
+  const params = { page };
+  const status = document.getElementById('filter-status').value;
+  if (status) params.status = status;
+
+  try {
+    const data = await DashAPI.getScripts(params);
+
+    if (!data.scripts.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-light)">No scripts found. Create your first script above.</td></tr>';
+      document.getElementById('pagination-mount').innerHTML = '';
+      return;
+    }
+
+    tbody.innerHTML = data.scripts.map(s => `
+      <tr>
+        <td style="color:var(--text-light);font-size:0.72rem">${s.id}</td>
+        <td class="col-headline">
+          <a href="#" class="view-script" data-id="${s.id}" style="font-weight:600">${s.script_title || '(Untitled Script)'}</a>
+          ${s.article_headline ? `<div class="sub">Article: ${s.article_headline}</div>` : ''}
+        </td>
+        <td>${statusBadge(s.video_status || 'script-needed')}</td>
+        <td style="font-size:0.82rem">${s.assigned_editor || '—'}</td>
+        <td class="col-date">${formatDate(s.created_at, true)}</td>
+        <td class="col-actions">
+          <button class="btn btn--outline btn--sm view-script" data-id="${s.id}">Edit</button>
+          <select class="form-select" style="font-size:0.72rem;padding:0.25rem 0.5rem;height:28px;max-width:110px" data-id="${s.id}" class="status-change">
+            <option value="">Change status…</option>
+            <option value="script-needed">Script Needed</option>
+            <option value="ready">Ready</option>
+            <option value="filming">Filming</option>
+            <option value="editing">Editing</option>
+            <option value="done">Done</option>
+          </select>
+          <button class="btn btn--ghost btn--sm del-script" data-id="${s.id}">✕</button>
+        </td>
+      </tr>`).join('');
+
+    tbody.querySelectorAll('.view-script').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        openScriptModal(btn.dataset.id);
+      });
+    });
+
+    tbody.querySelectorAll('select[data-id]').forEach(sel => {
+      sel.addEventListener('change', async () => {
+        if (!sel.value) return;
+        try {
+          await DashAPI.updateScript(sel.dataset.id, { video_status: sel.value });
+          Toast.success('Status updated');
+          loadScripts(currentPage);
+        } catch(err) { Toast.error(err.message); }
+      });
+    });
+
+    tbody.querySelectorAll('.del-script').forEach(btn => {
+      btn.addEventListener('click', () => {
+        confirm('Delete this script?', async () => {
+          try { await DashAPI.deleteScript(btn.dataset.id); Toast.success('Script deleted'); loadScripts(currentPage); }
+          catch(err) { Toast.error(err.message); }
+        }, { title:'Delete Script', confirmLabel:'Delete', danger:true });
+      });
+    });
+
+    renderPagination(data.pagination, document.getElementById('pagination-mount'), (p) => loadScripts(p));
+  } catch(err) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--red);padding:1rem">${err.message}</td></tr>`;
+  }
+}
+
+function closeScriptModal() {
+  document.getElementById('script-modal').classList.add('hidden');
+  editingScriptId = null;
+}
+
+async function openScriptModal(id) {
+  editingScriptId = id;
+  const modal = document.getElementById('script-modal');
+  modal.classList.remove('hidden');
+  document.getElementById('script-modal-title').textContent = id ? 'Edit Script' : 'New Script';
+
+  let s = null;
+  if (id) {
+    try { s = await DashAPI.getScript(id); } catch(err) { Toast.error(err.message); return; }
+  }
+
+  let segments = [];
+  if (s?.body_segments) {
+    try { segments = JSON.parse(s.body_segments); } catch(e) { segments = []; }
+  }
+  if (!segments.length) segments = [{ text: '' }, { text: '' }, { text: '' }];
+
+  document.getElementById('script-modal-body').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div class="form-group">
+        <label class="form-label" for="s-title">Script Title <span class="required">*</span></label>
+        <input class="form-input" id="s-title" type="text" value="${esc(s?.script_title||'')}" placeholder="e.g. African Union Summit Report">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="s-status">Video Status</label>
+        <select class="form-select" id="s-status">
+          <option value="script-needed" ${(s?.video_status||'script-needed')==='script-needed'?'selected':''}>Script Needed</option>
+          <option value="ready" ${s?.video_status==='ready'?'selected':''}>Ready to Film</option>
+          <option value="filming" ${s?.video_status==='filming'?'selected':''}>Filming</option>
+          <option value="editing" ${s?.video_status==='editing'?'selected':''}>In Editing</option>
+          <option value="done" ${s?.video_status==='done'?'selected':''}>Done</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="s-hook">🎣 Hook (Opening Line)</label>
+      <textarea class="form-textarea" id="s-hook" style="min-height:60px" placeholder="Start with a bold statement or question that grabs attention…">${esc(s?.hook||'')}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="s-intro">📢 Intro</label>
+      <textarea class="form-textarea" id="s-intro" style="min-height:80px" placeholder="Set up the story. Who, what, where, when…">${esc(s?.intro||'')}</textarea>
+    </div>
+
+    <div>
+      <label class="form-label">📝 Body Segments</label>
+      <div id="segments-list" style="display:flex;flex-direction:column;gap:0.6rem">
+        ${segments.map((seg, i) => `
+          <div class="script-segment" data-seg="${i}">
+            <div class="script-segment__header">
+              <div class="script-segment__num">${i+1}</div>
+              <div class="script-segment__label">Segment ${i+1}</div>
+              <button class="btn btn--ghost btn--sm remove-seg" data-seg="${i}" style="margin-left:auto" ${segments.length <= 1 ? 'disabled' : ''}>✕</button>
+            </div>
+            <textarea class="form-textarea" style="min-height:80px" placeholder="Write segment ${i+1} content…">${esc(seg.text||'')}</textarea>
+          </div>`).join('')}
+      </div>
+      <button class="btn btn--outline btn--sm" id="add-seg-btn" style="margin-top:0.5rem">+ Add Segment</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem">
+      <div class="form-group">
+        <label class="form-label" for="s-outro">🎬 Outro</label>
+        <textarea class="form-textarea" id="s-outro" style="min-height:70px" placeholder="Wrap up the story and transition to CTA…">${esc(s?.outro||'')}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="s-cta">📣 Call to Action</label>
+        <textarea class="form-textarea" id="s-cta" style="min-height:70px" placeholder="Subscribe, like, follow us…">${esc(s?.cta||'')}</textarea>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div class="form-group">
+        <label class="form-label" for="s-broll">🎥 B-Roll Notes</label>
+        <textarea class="form-textarea" id="s-broll" style="min-height:70px" placeholder="Notes for footage / graphics needed…">${esc(s?.broll_notes||'')}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="s-prod">⚙️ Production Notes</label>
+        <textarea class="form-textarea" id="s-prod" style="min-height:70px" placeholder="Music, colour grade, overlays…">${esc(s?.production_notes||'')}</textarea>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="s-editor">Assigned Editor</label>
+      <input class="form-input" id="s-editor" type="text" value="${esc(s?.assigned_editor||'')}" placeholder="Name of video editor">
+    </div>`;
+
+  // Add / remove segments
+  document.getElementById('add-seg-btn').addEventListener('click', () => {
+    const list = document.getElementById('segments-list');
+    const newSeg = document.createElement('div');
+    const segIdx = list.querySelectorAll('[data-seg]').length;
+    newSeg.className = 'script-segment';
+    newSeg.dataset.seg = segIdx;
+    newSeg.innerHTML = `
+      <div class="script-segment__header">
+        <div class="script-segment__num">${segIdx+1}</div>
+        <div class="script-segment__label">Segment ${segIdx+1}</div>
+        <button class="btn btn--ghost btn--sm remove-seg" data-seg="${segIdx}" style="margin-left:auto">✕</button>
+      </div>
+      <textarea class="form-textarea" style="min-height:80px" placeholder="Write segment ${segIdx+1} content…"></textarea>`;
+    list.appendChild(newSeg);
+    newSeg.querySelector('.remove-seg').addEventListener('click', () => newSeg.remove());
+  });
+
+  document.querySelectorAll('.remove-seg').forEach(btn => {
+    btn.addEventListener('click', () => btn.closest('.script-segment').remove());
+  });
+}
+
+function esc(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function saveScript() {
+  const btn = document.getElementById('script-save-btn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  const segEls = document.querySelectorAll('#segments-list .script-segment textarea');
+  const segments = Array.from(segEls).map((t, i) => ({ segment: i+1, text: t.value }));
+
+  const body = {
+    script_title: document.getElementById('s-title').value.trim(),
+    hook: document.getElementById('s-hook').value.trim(),
+    intro: document.getElementById('s-intro').value.trim(),
+    body_segments: segments,
+    outro: document.getElementById('s-outro').value.trim(),
+    cta: document.getElementById('s-cta').value.trim(),
+    broll_notes: document.getElementById('s-broll').value.trim(),
+    production_notes: document.getElementById('s-prod').value.trim(),
+    video_status: document.getElementById('s-status').value,
+    assigned_editor: document.getElementById('s-editor').value.trim(),
+  };
+
+  if (!body.script_title) {
+    Toast.error('Script title is required');
+    btn.disabled = false;
+    btn.textContent = 'Save Script';
+    return;
+  }
+
+  try {
+    if (editingScriptId) {
+      await DashAPI.updateScript(editingScriptId, body);
+      Toast.success('Script updated');
+    } else {
+      await DashAPI.createScript(body);
+      Toast.success('Script created');
+    }
+    closeScriptModal();
+    loadScripts(currentPage);
+  } catch(err) {
+    Toast.error(err.message);
+  }
+  btn.disabled = false;
+  btn.textContent = 'Save Script';
+}
+</script>
+</body>
+</html>

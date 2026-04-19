@@ -1,0 +1,151 @@
+{
+  "categories": [
+    {
+      "slug": "africa",
+      "name": "Africa",
+      "subcategories": [
+        { "slug": "nigeria", "name": "Nigeria" },
+        { "slug": "west-africa", "name": "West Africa" },
+        { "slug": "east-africa", "name": "East Africa" },
+        { "slug": "southern-africa", "name": "Southern Africa" },
+        { "slug": "north-africa", "name": "North Africa" },
+        { "slug": "african-union", "name": "African Union" },
+        { "slug": "politics", "name": "Politics" },
+        { "slug": "business-economy", "name": "Business & Economy" },
+        { "slug": "security-conflict", "name": "Security & Conflict" },
+        { "slug": "development", "name": "Development" }
+      ]
+    },
+    {
+      "slug": "caribbean",
+      "name": "Caribbean",
+      "subcategories": [
+        { "slug": "jamaica", "name": "Jamaica" },
+        { "slug": "trinidad-tobago", "name": "Trinidad & Tobago" },
+        { "slug": "barbados", "name": "Barbados" },
+        { "slug": "haiti", "name": "Haiti" },
+        { "slug": "dominican-republic", "name": "Dominican Republic" },
+        { "slug": "cuba", "name": "Cuba" },
+        { "slug": "regional-affairs", "name": "Regional Affairs" },
+        { "slug": "tourism", "name": "Tourism" },
+        { "slug": "energy", "name": "Energy" },
+        { "slug": "business", "name": "Business" }
+      ]
+    },
+    {
+      "slug": "diaspora",
+      "name": "Diaspora",
+      "subcategories": [
+        { "slug": "uk", "name": "UK" },
+        { "slug": "usa", "name": "USA" },
+        { "slug": "canada", "name": "Canada" },
+        { "slug": "europe", "name": "Europe" },
+        { "slug": "black-communities", "name": "Black Communities" },
+        { "slug": "black-business", "name": "Black Business" },
+        { "slug": "immigration", "name": "Immigration" },
+        { "slug": "education", "name": "Education" },
+        { "slug": "identity-race", "name": "Identity & Race" },
+        { "slug": "culture", "name": "Culture" }
+      ]
+    },
+    {
+      "slug": "sports",
+      "name": "Sports",
+      "subcategories": [
+        { "slug": "premier-league", "name": "Premier League" },
+        { "slug": "la-liga", "name": "La Liga" },
+        { "slug": "serie-a", "name": "Serie A" },
+        { "slug": "bundesliga", "name": "Bundesliga" },
+        { "slug": "ligue-1", "name": "Ligue 1" },
+        { "slug": "champions-league", "name": "Champions League" },
+        { "slug": "europa-league", "name": "Europa League" },
+        { "slug": "conference-league", "name": "Conference League" },
+        { "slug": "afcon", "name": "AFCON" },
+        { "slug": "world-cup", "name": "World Cup" },
+        { "slug": "world-cup-qualifiers", "name": "World Cup Qualifiers" },
+        { "slug": "african-football", "name": "African Football" },
+        { "slug": "transfers", "name": "Transfers" },
+        { "slug": "match-reports", "name": "Match Reports" }
+      ]
+    },
+    {
+      "slug": "ai-technology",
+      "name": "AI & Technology",
+      "subcategories": [
+        { "slug": "ai-tools", "name": "AI Tools" },
+        { "slug": "startups", "name": "Startups" },
+        { "slug": "big-tech", "name": "Big Tech" },
+        { "slug": "innovation", "name": "Innovation" },
+        { "slug": "policy", "name": "Policy" },
+        { "slug": "digital-culture", "name": "Digital Culture" }
+      ]
+    },
+    {
+      "slug": "finance",
+      "name": "Finance",
+      "subcategories": [
+        { "slug": "markets", "name": "Markets" },
+        { "slug": "personal-finance", "name": "Personal Finance" },
+        { "slug": "african-business", "name": "African Business" },
+        { "slug": "caribbean-economy", "name": "Caribbean Economy" },
+        { "slug": "diaspora-wealth", "name": "Diaspora Wealth" },
+        { "slug": "investing", "name": "Investing" },
+        { "slug": "entrepreneurship", "name": "Entrepreneurship" }
+      ]
+    },
+    {
+      "slug": "travel",
+      "name": "Travel",
+      "subcategories": [
+        { "slug": "destinations", "name": "Destinations" },
+        { "slug": "hotels", "name": "Hotels" },
+        { "slug": "airlines", "name": "Airlines" },
+        { "slug": "visa-migration", "name": "Visa & Migration" },
+        { "slug": "africa-travel", "name": "Africa Travel" },
+        { "slug": "caribbean-travel", "name": "Caribbean Travel" }
+      ]
+    },
+    {
+      "slug": "culture",
+      "name": "Culture",
+      "subcategories": [
+        { "slug": "music", "name": "Music" },
+        { "slug": "film", "name": "Film" },
+        { "slug": "fashion", "name": "Fashion" },
+        { "slug": "food", "name": "Food" },
+        { "slug": "literature", "name": "Literature" },
+        { "slug": "heritage", "name": "Heritage" }
+      ]
+    },
+    {
+      "slug": "health-wellbeing",
+      "name": "Health & Wellbeing",
+      "subcategories": [
+        { "slug": "public-health", "name": "Public Health" },
+        { "slug": "mental-health", "name": "Mental Health" },
+        { "slug": "nutrition", "name": "Nutrition" },
+        { "slug": "fitness", "name": "Fitness" },
+        { "slug": "healthcare-systems", "name": "Healthcare Systems" }
+      ]
+    },
+    {
+      "slug": "diajem-tv",
+      "name": "Diajem TV",
+      "subcategories": [
+        { "slug": "interviews", "name": "Interviews" },
+        { "slug": "reports", "name": "Reports" },
+        { "slug": "documentaries", "name": "Documentaries" },
+        { "slug": "news-bulletins", "name": "News Bulletins" }
+      ]
+    },
+    {
+      "slug": "podcast",
+      "name": "Podcast",
+      "subcategories": [
+        { "slug": "interviews", "name": "Interviews" },
+        { "slug": "analysis", "name": "Analysis" },
+        { "slug": "special-series", "name": "Special Series" }
+      ]
+    }
+  ]
+}

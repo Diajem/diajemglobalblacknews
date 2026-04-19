@@ -1,0 +1,202 @@
+{
+  "feeds": [
+    {
+      "id": "bbc-africa",
+      "name": "BBC Africa",
+      "url": "https://feeds.bbci.co.uk/news/world/africa/rss.xml",
+      "default_category": "africa",
+      "default_subcategory": "",
+      "source_outlet": "BBC News",
+      "active": true
+    },
+    {
+      "id": "aljazeera-africa",
+      "name": "Al Jazeera Africa",
+      "url": "https://www.aljazeera.com/xml/rss/all.xml",
+      "default_category": "africa",
+      "default_subcategory": "",
+      "source_outlet": "Al Jazeera",
+      "active": true
+    },
+    {
+      "id": "guardian-nigeria",
+      "name": "The Guardian Nigeria",
+      "url": "https://guardian.ng/feed/",
+      "default_category": "africa",
+      "default_subcategory": "nigeria",
+      "source_outlet": "The Guardian Nigeria",
+      "active": true
+    },
+    {
+      "id": "punch-nigeria",
+      "name": "Punch Nigeria",
+      "url": "https://punchng.com/feed/",
+      "default_category": "africa",
+      "default_subcategory": "nigeria",
+      "source_outlet": "Punch Nigeria",
+      "active": false
+    },
+    {
+      "id": "jamaica-gleaner",
+      "name": "Jamaica Gleaner",
+      "url": "https://jamaica-gleaner.com/feed",
+      "default_category": "caribbean",
+      "default_subcategory": "jamaica",
+      "source_outlet": "Jamaica Gleaner",
+      "active": true
+    },
+    {
+      "id": "trinidad-express",
+      "name": "Trinidad Express",
+      "url": "https://trinidadexpress.com/feed/",
+      "default_category": "caribbean",
+      "default_subcategory": "trinidad-tobago",
+      "source_outlet": "Trinidad Express",
+      "active": false
+    },
+    {
+      "id": "black-britain",
+      "name": "The Voice UK",
+      "url": "https://www.voice-online.co.uk/feed/",
+      "default_category": "diaspora",
+      "default_subcategory": "uk",
+      "source_outlet": "The Voice UK",
+      "active": true
+    },
+    {
+      "id": "bbc-sport",
+      "name": "BBC Sport Football",
+      "url": "https://feeds.bbci.co.uk/sport/football/rss.xml",
+      "default_category": "sports",
+      "default_subcategory": "premier-league",
+      "source_outlet": "BBC Sport",
+      "active": true
+    },
+    {
+      "id": "techcrunch",
+      "name": "TechCrunch",
+      "url": "https://techcrunch.com/feed/",
+      "default_category": "ai-technology",
+      "default_subcategory": "startups",
+      "source_outlet": "TechCrunch",
+      "active": true
+    },
+    {
+      "id": "cnn-africa",
+      "name": "CNN Africa",
+      "url": "http://rss.cnn.com/rss/edition_africa.rss",
+      "default_category": "africa",
+      "default_subcategory": "",
+      "source_outlet": "CNN",
+      "active": false
+    },
+    {
+      "id": "afrobeats-culture",
+      "name": "OkayAfrica",
+      "url": "https://www.okayafrica.com/feed/",
+      "default_category": "culture",
+      "default_subcategory": "music",
+      "source_outlet": "OkayAfrica",
+      "active": true
+    },
+    {
+      "id": "black-enterprise",
+      "name": "Black Enterprise",
+      "url": "https://www.blackenterprise.com/feed/",
+      "default_category": "finance",
+      "default_subcategory": "entrepreneurship",
+      "source_outlet": "Black Enterprise",
+      "active": true
+    },
+    {
+      "id": "gnews-africa",
+      "name": "Google News — Africa",
+      "url": "https://news.google.com/rss/search?q=africa+news&hl=en-GB&gl=GB&ceid=GB:en",
+      "default_category": "africa",
+      "default_subcategory": "",
+      "source_outlet": "Google News",
+      "active": true
+    },
+    {
+      "id": "gnews-caribbean",
+      "name": "Google News — Caribbean",
+      "url": "https://news.google.com/rss/search?q=caribbean+news&hl=en-GB&gl=GB&ceid=GB:en",
+      "default_category": "caribbean",
+      "default_subcategory": "",
+      "source_outlet": "Google News",
+      "active": true
+    },
+    {
+      "id": "gnews-black-uk",
+      "name": "Google News — Black British",
+      "url": "https://news.google.com/rss/search?q=black+british+news&hl=en-GB&gl=GB&ceid=GB:en",
+      "default_category": "diaspora",
+      "default_subcategory": "uk",
+      "source_outlet": "Google News",
+      "active": true
+    },
+    {
+      "id": "gnews-sports",
+      "name": "Google News — African Football",
+      "url": "https://news.google.com/rss/search?q=african+football+premier+league&hl=en-GB&gl=GB&ceid=GB:en",
+      "default_category": "sports",
+      "default_subcategory": "",
+      "source_outlet": "Google News",
+      "active": true
+    },
+    {
+      "id": "gnews-ai-africa",
+      "name": "Google News — AI Technology Africa",
+      "url": "https://news.google.com/rss/search?q=africa+technology+AI&hl=en-GB&gl=GB&ceid=GB:en",
+      "default_category": "ai-technology",
+      "default_subcategory": "",
+      "source_outlet": "Google News",
+      "active": true
+    },
+    {
+      "id": "gnews-finance",
+      "name": "Google News — Africa & Caribbean Finance",
+      "url": "https://news.google.com/rss/search?q=africa+caribbean+finance+economy&hl=en-GB&gl=GB&ceid=GB:en",
+      "default_category": "finance",
+      "default_subcategory": "",
+      "source_outlet": "Google News",
+      "active": true
+    },
+    {
+      "id": "gnews-culture",
+      "name": "Google News — Afrobeats & Black Culture",
+      "url": "https://news.google.com/rss/search?q=afrobeats+black+culture+music&hl=en-GB&gl=GB&ceid=GB:en",
+      "default_category": "culture",
+      "default_subcategory": "music",
+      "source_outlet": "Google News",
+      "active": true
+    },
+    {
+      "id": "gnews-jamaica",
+      "name": "Google News — Jamaica",
+      "url": "https://news.google.com/rss/search?q=jamaica+news&hl=en-GB&gl=GB&ceid=GB:en",
+      "default_category": "caribbean",
+      "default_subcategory": "jamaica",
+      "source_outlet": "Google News",
+      "active": true
+    },
+    {
+      "id": "gnews-nigeria",
+      "name": "Google News — Nigeria",
+      "url": "https://news.google.com/rss/search?q=nigeria+news&hl=en-GB&gl=GB&ceid=GB:en",
+      "default_category": "africa",
+      "default_subcategory": "nigeria",
+      "source_outlet": "Google News",
+      "active": true
+    },
+    {
+      "id": "gnews-health",
+      "name": "Google News — Black Health",
+      "url": "https://news.google.com/rss/search?q=black+health+wellbeing&hl=en-GB&gl=GB&ceid=GB:en",
+      "default_category": "health-wellbeing",
+      "default_subcategory": "",
+      "source_outlet": "Google News",
+      "active": true
+    }
+  ]
+}

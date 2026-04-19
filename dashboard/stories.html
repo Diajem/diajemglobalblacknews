@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stories — Diajem Dashboard</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body>
+<div class="d-layout">
+
+  <nav class="d-sidebar">
+    <div class="d-sidebar__logo"><span class="wordmark"><img src="/assets/images/diajem-logo.png" alt="Diajem Global Black News" height="38" style="height:38px;width:auto;display:block"></span><span class="sub">Editorial Dashboard</span></div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Overview</div>
+      <ul class="d-nav"><li><a href="/dashboard"><span class="icon">📊</span> Overview</a></li></ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Content</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/rss"><span class="icon">📡</span> RSS Inbox</a></li>
+        <li><a href="/dashboard/stories" class="active"><span class="icon">📋</span> Stories</a></li>
+        <li><a href="/dashboard/articles"><span class="icon">📰</span> Articles</a></li>
+        <li><a href="/dashboard/article-edit"><span class="icon">✏️</span> New Article</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Production</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/scripts"><span class="icon">🎬</span> Video Scripts</a></li>
+        <li><a href="/dashboard/media"><span class="icon">🖼️</span> Media Library</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Monetisation</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/settings"><span class="icon">⚙️</span> Settings</a></li>
+        <li><a href="/dashboard/ad-slots"><span class="icon">💰</span> Ad Slots</a></li>
+        <li><a href="/dashboard/affiliates"><span class="icon">🔗</span> Affiliates</a></li>
+        <li><a href="/dashboard/banners"><span class="icon">🖼️</span> Banners</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <ul class="d-nav"><li><a href="/" target="_blank"><span class="icon">🌍</span> View Website</a></li></ul>
+    </div>
+    <div class="d-sidebar__user">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div><div class="name" id="sidebar-user-name">Loading…</div><div class="role" id="sidebar-user-role"></div></div>
+      <button class="logout-btn" id="logout-btn">⏻</button>
+    </div>
+  </nav>
+
+  <div class="d-main">
+    <div class="d-topbar">
+      <span class="d-topbar__title">Story Inbox</span>
+      <div class="d-topbar__actions">
+        <a href="/dashboard/rss" class="btn btn--outline btn--sm">← RSS Inbox</a>
+      </div>
+    </div>
+
+    <div class="d-content">
+      <div class="d-page-header">
+        <div><h1>Stories</h1><p>Manage imported story source material. Convert to articles when ready to write.</p></div>
+      </div>
+
+      <!-- Filters -->
+      <div class="d-filters">
+        <div class="d-search-input">
+          <input type="text" class="form-input" id="search-q" placeholder="Search stories…">
+        </div>
+        <select class="form-select" id="filter-status">
+          <option value="new">New</option>
+          <option value="in-progress">In Progress</option>
+          <option value="all">All Status</option>
+          <option value="published">Published</option>
+          <option value="archived">Archived</option>
+        </select>
+        <select class="form-select" id="filter-category">
+          <option value="">All Categories</option>
+          <option value="africa">Africa</option>
+          <option value="caribbean">Caribbean</option>
+          <option value="diaspora">Diaspora</option>
+          <option value="sports">Sports</option>
+          <option value="culture">Culture</option>
+          <option value="ai-technology">AI & Technology</option>
+          <option value="finance">Finance</option>
+          <option value="travel">Travel</option>
+          <option value="health-wellbeing">Health & Wellbeing</option>
+        </select>
+        <button class="btn btn--outline btn--sm" id="search-btn">Search</button>
+      </div>
+
+      <!-- Table -->
+      <div class="panel">
+        <div class="d-table-wrap">
+          <table class="d-table">
+            <thead>
+              <tr>
+                <th style="width:40px">#</th>
+                <th>Title / Source</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th class="col-date">Received</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="stories-tbody">
+              <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-light)">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div id="pagination-mount"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Story View Modal -->
+<div class="modal-overlay hidden" id="story-modal">
+  <div class="modal modal--lg">
+    <div class="modal-header">
+      <h3 id="story-modal-title">Story</h3>
+      <button class="modal-close" id="story-modal-close">✕</button>
+    </div>
+    <div class="modal-body" id="story-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn--outline" id="story-modal-close2">Close</button>
+      <button class="btn btn--gold" id="to-article-btn">Convert to Article Draft →</button>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/dashboard.js"></script>
+<script>
+let currentPage = 1;
+let currentStoryId = null;
+
+initDashboard(async () => {
+  document.getElementById('search-btn').addEventListener('click', () => loadStories(1));
+  document.getElementById('search-q').addEventListener('keydown', e => { if(e.key==='Enter') loadStories(1); });
+  document.getElementById('filter-status').addEventListener('change', () => loadStories(1));
+  document.getElementById('filter-category').addEventListener('change', () => loadStories(1));
+
+  // Modal close
+  document.getElementById('story-modal-close').addEventListener('click', closeModal);
+  document.getElementById('story-modal-close2').addEventListener('click', closeModal);
+  document.getElementById('story-modal').addEventListener('click', e => { if(e.target===document.getElementById('story-modal')) closeModal(); });
+
+  // Convert to article
+  document.getElementById('to-article-btn').addEventListener('click', async () => {
+    if (!currentStoryId) return;
+    const btn = document.getElementById('to-article-btn');
+    btn.disabled = true;
+    btn.textContent = 'Converting…';
+    try {
+      const r = await DashAPI.storyToArticle(currentStoryId, {});
+      Toast.success('Story converted to article draft');
+      closeModal();
+      window.location.href = `/dashboard/article-edit?id=${r.articleId}`;
+    } catch(err) {
+      Toast.error(err.message);
+      btn.disabled = false;
+      btn.textContent = 'Convert to Article Draft →';
+    }
+  });
+
+  loadStories(1);
+});
+
+function closeModal() {
+  document.getElementById('story-modal').classList.add('hidden');
+  currentStoryId = null;
+}
+
+async function loadStories(page) {
+  currentPage = page;
+  const tbody = document.getElementById('stories-tbody');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-light)">Loading…</td></tr>';
+
+  const params = {
+    page,
+    status: document.getElementById('filter-status').value,
+  };
+  const q = document.getElementById('search-q').value.trim();
+  if (q) params.q = q;
+  const cat = document.getElementById('filter-category').value;
+  if (cat) params.category = cat;
+
+  try {
+    const data = await DashAPI.getStories(params);
+
+    if (!data.stories.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-light)">No stories found. Import RSS items to get started.</td></tr>';
+      document.getElementById('pagination-mount').innerHTML = '';
+      return;
+    }
+
+    tbody.innerHTML = data.stories.map(s => `
+      <tr>
+        <td style="color:var(--text-light);font-size:0.75rem">${s.id}</td>
+        <td class="col-headline">
+          <a href="#" class="view-story-link" data-id="${s.id}" style="font-weight:600">${s.source_title || '(No title)'}</a>
+          <div class="sub">${s.source_outlet || s.feed_name || ''} ${s.source_url ? `· <a href="${s.source_url}" target="_blank" rel="noopener" style="color:var(--gold-dark)">Source ↗</a>` : ''}</div>
+        </td>
+        <td>${s.category ? catBadge(s.category, s.subcategory) : '—'}</td>
+        <td>${statusBadge(s.status)}</td>
+        <td class="col-date">${formatDate(s.created_at, true)}</td>
+        <td class="col-actions">
+          <button class="btn btn--outline btn--sm view-story-btn" data-id="${s.id}">View</button>
+          <button class="btn btn--gold btn--sm convert-btn" data-id="${s.id}">→ Article</button>
+          <button class="btn btn--ghost btn--sm delete-btn" data-id="${s.id}" title="Delete">✕</button>
+        </td>
+      </tr>`).join('');
+
+    // View buttons
+    tbody.querySelectorAll('.view-story-btn, .view-story-link').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        openStoryModal(btn.dataset.id);
+      });
+    });
+
+    // Convert buttons
+    tbody.querySelectorAll('.convert-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        btn.textContent = '…';
+        try {
+          const r = await DashAPI.storyToArticle(btn.dataset.id, {});
+          Toast.success('Converted to article draft');
+          window.location.href = `/dashboard/article-edit?id=${r.articleId}`;
+        } catch(err) {
+          Toast.error(err.message);
+          btn.disabled = false;
+          btn.textContent = '→ Article';
+        }
+      });
+    });
+
+    // Delete buttons
+    tbody.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        confirm('Delete this story? This cannot be undone.', async () => {
+          try {
+            await DashAPI.deleteStory(btn.dataset.id);
+            Toast.success('Story deleted');
+            loadStories(currentPage);
+          } catch(err) { Toast.error(err.message); }
+        }, { title:'Delete Story', confirmLabel:'Delete', danger:true });
+      });
+    });
+
+    renderPagination(data.pagination, document.getElementById('pagination-mount'), (p) => loadStories(p));
+  } catch(err) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--red);padding:1rem">${err.message}</td></tr>`;
+  }
+}
+
+async function openStoryModal(id) {
+  currentStoryId = id;
+  const modal = document.getElementById('story-modal');
+  modal.classList.remove('hidden');
+  document.getElementById('story-modal-body').innerHTML = '<div style="text-align:center;padding:2rem;color:var(--text-light)">Loading…</div>';
+
+  try {
+    const s = await DashAPI.getStory(id);
+    document.getElementById('story-modal-title').textContent = s.source_title || '(No title)';
+    document.getElementById('story-modal-body').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+        <div>
+          <div class="form-label">Source</div>
+          <div style="font-size:0.85rem">${s.source_outlet || '—'}</div>
+        </div>
+        <div>
+          <div class="form-label">Category</div>
+          <div>${s.category ? catBadge(s.category, s.subcategory) : '—'}</div>
+        </div>
+        <div>
+          <div class="form-label">Status</div>
+          <div>${statusBadge(s.status)}</div>
+        </div>
+        <div>
+          <div class="form-label">Received</div>
+          <div style="font-size:0.82rem">${formatDate(s.created_at)}</div>
+        </div>
+      </div>
+      ${s.source_url ? `<div style="margin-bottom:1rem"><div class="form-label">Source URL</div><a href="${s.source_url}" target="_blank" rel="noopener" style="color:var(--gold-dark);font-size:0.82rem;word-break:break-all">${s.source_url}</a></div>` : ''}
+      <div>
+        <div class="form-label">Content</div>
+        <div style="background:var(--cream);border-radius:var(--radius);padding:1rem;font-size:0.85rem;line-height:1.7;max-height:300px;overflow-y:auto;white-space:pre-wrap">${s.source_text || '(No content)'}</div>
+      </div>
+      ${s.notes ? `<div style="margin-top:1rem"><div class="form-label">Notes</div><div style="font-size:0.82rem;color:var(--text-muted)">${s.notes}</div></div>` : ''}
+      ${s.tags ? `<div style="margin-top:1rem"><div class="form-label">Tags</div><div style="font-size:0.82rem">${s.tags}</div></div>` : ''}`;
+  } catch(err) {
+    document.getElementById('story-modal-body').innerHTML = `<p style="color:var(--red)">${err.message}</p>`;
+  }
+}
+</script>
+</body>
+</html>

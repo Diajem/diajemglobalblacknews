@@ -1,0 +1,33 @@
+{
+  "name": "diajem-global-black-news",
+  "version": "1.0.0",
+  "description": "Diajem Global Black News — History That Shakes The Black World",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "nodemon server/index.js",
+    "setup": "node database/setup.js",
+    "postinstall": "node node_modules/prebuild-install/bin.js --directory node_modules/better-sqlite3 --verbose 2>/dev/null || true",
+    "install-all": "npm install --ignore-scripts && npm run postinstall && npm run setup"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^12.9.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0",
+    "multer": "^1.4.5-lts.1",
+    "paapi5-nodejs-sdk": "^1.1.0",
+    "rss-parser": "^3.13.0",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "author": "Diajem Global Black News",
+  "license": "ISC"
+}

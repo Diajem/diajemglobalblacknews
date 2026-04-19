@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Overview — Diajem Dashboard</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body>
+<div class="d-layout">
+
+  <!-- Sidebar -->
+  <nav class="d-sidebar" id="d-sidebar">
+    <div class="d-sidebar__logo">
+      <span class="wordmark"><img src="/assets/images/diajem-logo.png" alt="Diajem Global Black News" height="38" style="height:38px;width:auto;display:block"></span>
+      <span class="sub">Editorial Dashboard</span>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Overview</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard" class="active"><span class="icon">📊</span> Overview</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Content</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/rss"><span class="icon">📡</span> RSS Inbox <span class="badge" id="inbox-badge">0</span></a></li>
+        <li><a href="/dashboard/stories"><span class="icon">📋</span> Stories</a></li>
+        <li><a href="/dashboard/articles"><span class="icon">📰</span> Articles</a></li>
+        <li><a href="/dashboard/article-edit"><span class="icon">✏️</span> New Article</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Production</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/scripts"><span class="icon">🎬</span> Video Scripts</a></li>
+        <li><a href="/dashboard/media"><span class="icon">🖼️</span> Media Library</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Monetisation</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/settings"><span class="icon">⚙️</span> Settings</a></li>
+        <li><a href="/dashboard/ad-slots"><span class="icon">💰</span> Ad Slots</a></li>
+        <li><a href="/dashboard/affiliates"><span class="icon">🔗</span> Affiliates</a></li>
+        <li><a href="/dashboard/banners"><span class="icon">🖼️</span> Banners</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Site</div>
+      <ul class="d-nav">
+        <li><a href="/" target="_blank"><span class="icon">🌍</span> View Website</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__user">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div>
+        <div class="name" id="sidebar-user-name">Loading…</div>
+        <div class="role" id="sidebar-user-role"></div>
+      </div>
+      <button class="logout-btn" id="logout-btn" title="Log out">⏻</button>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="d-main">
+    <div class="d-topbar">
+      <span class="d-topbar__title">Overview</span>
+      <div class="d-topbar__actions">
+        <a href="/dashboard/article-edit" class="btn btn--gold btn--sm">+ New Article</a>
+        <a href="/dashboard/rss" class="btn btn--outline btn--sm">Fetch RSS</a>
+      </div>
+    </div>
+
+    <div class="d-content">
+      <div class="d-page-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p id="date-str"></p>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stat-grid" id="stat-grid">
+        <div class="stat-card"><div class="stat-card__label">RSS Inbox</div><div class="stat-card__value loading-shimmer" style="height:2rem;width:60px;margin:0.3rem 0"></div></div>
+        <div class="stat-card"><div class="stat-card__label">New Stories</div><div class="stat-card__value loading-shimmer" style="height:2rem;width:60px;margin:0.3rem 0"></div></div>
+        <div class="stat-card"><div class="stat-card__label">Drafts</div><div class="stat-card__value loading-shimmer" style="height:2rem;width:60px;margin:0.3rem 0"></div></div>
+        <div class="stat-card"><div class="stat-card__label">Published</div><div class="stat-card__value loading-shimmer" style="height:2rem;width:60px;margin:0.3rem 0"></div></div>
+        <div class="stat-card"><div class="stat-card__label">Scripts Needed</div><div class="stat-card__value loading-shimmer" style="height:2rem;width:60px;margin:0.3rem 0"></div></div>
+        <div class="stat-card"><div class="stat-card__label">Media Files</div><div class="stat-card__value loading-shimmer" style="height:2rem;width:60px;margin:0.3rem 0"></div></div>
+      </div>
+
+      <!-- Two columns -->
+      <div style="display:grid;grid-template-columns:1fr 340px;gap:1.5rem;align-items:start">
+
+        <!-- Recent Activity -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Recent Activity</h2>
+          </div>
+          <div class="panel-body">
+            <div class="activity-list" id="activity-list">
+              ${[1,2,3,4,5].map(() => `
+                <div class="activity-item">
+                  <div class="activity-item__dot"></div>
+                  <div class="activity-item__action">
+                    <div class="loading-shimmer skeleton-text" style="width:80%"></div>
+                    <div class="loading-shimmer skeleton-text short" style="width:40%;margin-top:0.2rem"></div>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions + AI Status -->
+        <div style="display:flex;flex-direction:column;gap:1rem">
+
+          <!-- RSS + AI Fetch Status -->
+          <div class="panel" id="fetch-status-panel">
+            <div class="panel-header"><h2>Auto-Fetch Status</h2></div>
+            <div class="panel-body" id="fetch-status-body" style="font-size:0.82rem;color:var(--text-muted)">
+              Loading…
+            </div>
+          </div>
+
+          <!-- Auto-Publish Toggle -->
+          <div class="panel">
+            <div class="panel-header"><h2>AI Rewrite Settings</h2></div>
+            <div class="panel-body">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem">
+                <div>
+                  <div style="font-size:0.85rem;font-weight:600;color:var(--text)">Auto-Publish Rewrites</div>
+                  <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.2rem">When ON, AI articles publish immediately. Default: OFF (saves as draft).</div>
+                </div>
+                <label style="position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0;cursor:pointer">
+                  <input type="checkbox" id="auto-publish-toggle" style="opacity:0;width:0;height:0">
+                  <span id="auto-publish-slider" style="position:absolute;inset:0;border-radius:24px;background:#ccc;transition:0.2s;"></span>
+                  <span id="auto-publish-knob" style="position:absolute;left:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.3)"></span>
+                </label>
+              </div>
+              <div id="auto-publish-status" style="font-size:0.72rem;color:var(--text-muted);margin-top:0.5rem"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h2>Quick Actions</h2></div>
+            <div class="panel-body" style="display:flex;flex-direction:column;gap:0.6rem">
+              <a href="/dashboard/rss" class="btn btn--outline btn--block">📡 Fetch RSS Feeds</a>
+              <a href="/dashboard/article-edit" class="btn btn--gold btn--block">✏️ Write New Article</a>
+              <a href="/dashboard/articles?status=draft" class="btn btn--outline btn--block">📋 Review Drafts</a>
+              <a href="/dashboard/scripts" class="btn btn--outline btn--block">🎬 Video Scripts</a>
+              <a href="/dashboard/media" class="btn btn--outline btn--block">🖼️ Media Library</a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/dashboard.js"></script>
+<script>
+initDashboard(async () => {
+  // Date
+  document.getElementById('date-str').textContent = new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+  // Load stats
+  try {
+    const stats = await DashAPI.getStats();
+    document.getElementById('stat-grid').innerHTML = `
+      <div class="stat-card stat-card--red">
+        <div class="stat-card__label">RSS Inbox</div>
+        <div class="stat-card__value">${stats.rss_inbox}</div>
+        <div class="stat-card__sub"><a href="/dashboard/rss" style="color:inherit">View inbox →</a></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__label">New Stories</div>
+        <div class="stat-card__value">${stats.stories}</div>
+        <div class="stat-card__sub"><a href="/dashboard/stories" style="color:inherit">View stories →</a></div>
+      </div>
+      <div class="stat-card stat-card--gold">
+        <div class="stat-card__label">Drafts</div>
+        <div class="stat-card__value">${stats.articles_draft}</div>
+        <div class="stat-card__sub"><a href="/dashboard/articles?status=draft" style="color:inherit">View drafts →</a></div>
+      </div>
+      <div class="stat-card stat-card--green">
+        <div class="stat-card__label">Published</div>
+        <div class="stat-card__value">${stats.articles_published}</div>
+        <div class="stat-card__sub"><a href="/dashboard/articles?status=published" style="color:inherit">View all →</a></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__label">Scripts Needed</div>
+        <div class="stat-card__value">${stats.scripts_pending}</div>
+        <div class="stat-card__sub"><a href="/dashboard/scripts" style="color:inherit">View scripts →</a></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__label">Media Files</div>
+        <div class="stat-card__value">${stats.media_count}</div>
+        <div class="stat-card__sub"><a href="/dashboard/media" style="color:inherit">Open library →</a></div>
+      </div>`;
+
+    // Update inbox badge
+    const badge = document.getElementById('inbox-badge');
+    if (badge) badge.textContent = stats.rss_inbox;
+
+    // Activity
+    const actEl = document.getElementById('activity-list');
+    if (stats.recent_activity && stats.recent_activity.length) {
+      const actionLabels = {
+        'login':'Logged in','article_create':'Created article','article_update':'Updated article',
+        'article_publish':'Published article','article_delete':'Deleted article',
+        'story_create':'Created story','story_update':'Updated story','story_delete':'Deleted story',
+        'story_to_article':'Story → Article','rss_fetch':'Fetched RSS feed',
+        'rss_manual_fetch':'Manual RSS fetch','rss_import':'Imported RSS item',
+        'media_upload':'Uploaded media','database_setup':'Database setup'
+      };
+      actEl.innerHTML = stats.recent_activity.map(a => {
+        let notes = '';
+        try { const n = JSON.parse(a.notes || '{}'); notes = typeof n === 'string' ? n : (n.feedName || ''); }
+        catch { notes = a.notes || ''; }
+        return `
+          <div class="activity-item">
+            <div class="activity-item__dot"></div>
+            <div class="activity-item__action">
+              <span>${actionLabels[a.action] || a.action}${notes ? ` — ${notes.substring(0,60)}` : ''}</span>
+              ${a.display_name ? `<span style="color:var(--text-light);font-size:0.72rem"> by ${a.display_name}</span>` : ''}
+            </div>
+            <div class="activity-item__time">${timeAgo(a.created_at)}</div>
+          </div>`;
+      }).join('');
+    } else {
+      actEl.innerHTML = '<p style="color:var(--text-light);font-size:0.82rem;padding:0.5rem 0">No recent activity.</p>';
+    }
+  } catch (err) {
+    console.error('Stats error:', err);
+    Toast.error('Failed to load dashboard stats');
+  }
+
+  // ── RSS Fetch Summary ──────────────────────────────────────────
+  try {
+    const summary = await DashAPI.getRssFetchSummary();
+    const statusEl = document.getElementById('fetch-status-body');
+    if (summary && summary.time) {
+      const ago = timeAgo(summary.time);
+      const rewrittenLabel = summary.rewritten > 0
+        ? `<strong style="color:#16a34a">${summary.rewritten} article${summary.rewritten !== 1 ? 's' : ''} rewritten and saved as drafts</strong>`
+        : (summary.saved > 0 ? 'Rewrites pending…' : 'No new articles');
+      statusEl.innerHTML = `
+        <div style="margin-bottom:0.5rem;font-weight:600;color:var(--text)">Last auto-fetch: ${ago}</div>
+        <div style="display:flex;flex-direction:column;gap:0.25rem;font-size:0.78rem">
+          <div>Items found: <strong>${summary.found || 0}</strong></div>
+          <div>New items saved: <strong>${summary.saved || 0}</strong></div>
+          ${summary.tooOld > 0 ? `<div>Skipped (too old): <strong>${summary.tooOld}</strong></div>` : ''}
+          <div style="margin-top:0.25rem">${rewrittenLabel}</div>
+        </div>
+        <a href="/dashboard/articles?status=draft" style="display:inline-block;margin-top:0.75rem;font-size:0.75rem;color:var(--gold-dark);font-weight:600">Review draft articles →</a>`;
+    } else {
+      statusEl.innerHTML = '<div style="color:var(--text-muted)">No fetch has run yet — auto-fetch starts 15s after server restart.</div>';
+    }
+  } catch (_) {}
+
+  // ── Auto-Publish Toggle ────────────────────────────────────────
+  try {
+    const settings = await DashAPI.getSettings();
+    const autoPublishRow = settings.find(s => s.key === 'auto_publish_rewrites');
+    const isOn = autoPublishRow && autoPublishRow.value === '1';
+
+    const toggle = document.getElementById('auto-publish-toggle');
+    const slider = document.getElementById('auto-publish-slider');
+    const knob   = document.getElementById('auto-publish-knob');
+    const statusEl = document.getElementById('auto-publish-status');
+
+    function applyToggleState(on) {
+      slider.style.background = on ? '#16a34a' : '#ccc';
+      knob.style.transform = on ? 'translateX(20px)' : 'translateX(0)';
+      statusEl.textContent = on
+        ? 'ON — AI articles will publish immediately without review'
+        : 'OFF — AI articles save as drafts for your review first (recommended)';
+      statusEl.style.color = on ? '#dc2626' : 'var(--text-muted)';
+    }
+
+    toggle.checked = isOn;
+    applyToggleState(isOn);
+
+    toggle.addEventListener('change', async () => {
+      const newState = toggle.checked;
+      applyToggleState(newState);
+      try {
+        await DashAPI.setAutoPublish(newState);
+        Toast.success(`Auto-publish ${newState ? 'enabled' : 'disabled'}`);
+      } catch (e) {
+        Toast.error('Failed to save setting: ' + e.message);
+        toggle.checked = !newState;
+        applyToggleState(!newState);
+      }
+    });
+  } catch (_) {}
+});
+</script>
+</body>
+</html>

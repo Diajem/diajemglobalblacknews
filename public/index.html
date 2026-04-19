@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diajem Global Black News — History That Shakes The Black World</title>
+  <meta name="description" content="Connecting Africa, the Caribbean, and the Diaspora in one editorial ecosystem. Breaking news, analysis, sports, culture and more.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Diajem Global Black News">
+  <meta property="og:description" content="History That Shakes The Black World">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/main.css">
+</head>
+<body>
+
+<div id="header-mount"></div>
+
+<div class="content-layout" style="margin-top:1.5rem">
+
+  <!-- Main Content -->
+  <main style="min-width:0">
+
+    <!-- Ad: Leaderboard (homepage top) -->
+    <div class="ad-zone" id="ad-homepage-banner"></div>
+
+    <!-- Hero Section -->
+    <section>
+      <div class="hero-grid" id="hero-grid">
+        <div class="article-card article-card--hero" style="pointer-events:none">
+          <div class="article-card__image loading-shimmer" style="aspect-ratio:16/9;position:relative"></div>
+        </div>
+        <div class="hero-grid__secondary" id="hero-secondary">
+          <div class="loading-shimmer skeleton-card" style="height:120px;border-radius:4px"></div>
+          <div class="loading-shimmer skeleton-card" style="height:120px;border-radius:4px"></div>
+          <div class="loading-shimmer skeleton-card" style="height:120px;border-radius:4px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Sections -->
+    <div id="category-sections"></div>
+
+  </main>
+
+  <!-- Sidebar -->
+  <aside class="content-sidebar">
+
+    <!-- Latest Headlines -->
+    <div class="sidebar-widget">
+      <h3 class="sidebar-widget__title">Latest Headlines</h3>
+      <div class="sidebar-headline-list" id="sidebar-latest"></div>
+    </div>
+
+    <!-- Sidebar Ad 1 -->
+    <div class="sidebar-ad-slot sidebar-ad-slot--300x250" id="sidebar-ad-1"></div>
+
+    <!-- Trending Stories -->
+    <div class="sidebar-widget sidebar-widget--trending">
+      <h3 class="sidebar-widget__title">Trending Now</h3>
+      <div class="sidebar-trending-list" id="sidebar-trending"></div>
+    </div>
+
+    <!-- Diajem TV Widget -->
+    <div class="sidebar-widget sidebar-widget--tv">
+      <h3 class="sidebar-widget__title">▶ Diajem TV</h3>
+      <div class="sidebar-tv-grid" id="sidebar-tv-grid">
+        <div style="font-size:0.75rem;color:var(--gray-400);padding:0.5rem 0">Loading videos…</div>
+      </div>
+      <div style="margin-top:0.75rem;text-align:center">
+        <a href="/diajem-tv" style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--red)">Watch All Videos →</a>
+      </div>
+    </div>
+
+    <!-- Newsletter Signup -->
+    <div class="sidebar-newsletter" id="sidebar-newsletter" style="display:none">
+      <h3>Stay Informed</h3>
+      <p>Get the latest Black world news delivered to your inbox.</p>
+      <form class="sidebar-newsletter__form" id="newsletter-form">
+        <input type="email" placeholder="Your email address" required id="newsletter-email">
+        <button type="submit">Subscribe Free</button>
+      </form>
+    </div>
+
+    <!-- Sidebar Ad 2 -->
+    <div class="sidebar-ad-slot sidebar-ad-slot--300x250" id="sidebar-ad-2"></div>
+
+    <!-- Amazon Store Widget -->
+    <div class="sidebar-widget" id="amazon-home-widget" style="display:none">
+      <h3 class="sidebar-widget__title">From Our Store</h3>
+      <div id="amazon-home-products"></div>
+      <p style="font-size:0.65rem;color:var(--gray-400);margin-top:0.75rem;line-height:1.4">As an Amazon Associate Diajem earns from qualifying purchases</p>
+    </div>
+
+    <!-- Sidebar Ad 3 (Leaderboard) -->
+    <div class="sidebar-ad-slot sidebar-ad-slot--300x600" id="sidebar-ad-leaderboard"></div>
+
+  </aside>
+
+</div>
+
+<div id="footer-mount"></div>
+
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/amazon-widget.js"></script>
+<script>
+(async function() {
+  document.getElementById('header-mount').innerHTML = renderHeader();
+
+  const [featured, byCategory, settings, latest, trending, tvNews, tvSports, adSlots] = await Promise.all([
+    API.getFeatured(4).catch(() => []),
+    API.getByCategory(4).catch(() => ({})),
+    API.getSettings().catch(() => ({})),
+    API.getLatest(5).catch(() => []),
+    API.getTrending(5).catch(() => []),
+    API.getYouTubeFeed('news').catch(() => ({ _noChannel: true, videos: [] })),
+    API.getYouTubeFeed('sports').catch(() => ({ _noChannel: true, videos: [] })),
+    API.getAdSlots().catch(() => ({})),
+  ]);
+  // Normalize: API returns [] (real videos) or { _noChannel:true, videos:[] } (not configured)
+  const toVideoArray = d => Array.isArray(d) ? d : (d && Array.isArray(d.videos) ? d.videos : []);
+  const noChannelConfigured = !Array.isArray(tvNews) || !Array.isArray(tvSports);
+  const tvVideos = [...toVideoArray(tvNews).map(v => ({...v, channelName: v.channelName || 'Diajem News'})),
+                    ...toVideoArray(tvSports).map(v => ({...v, channelName: v.channelName || 'Diajem Sports'}))]
+    .sort((a, b) => new Date(b.published) - new Date(a.published))
+    .slice(0, 3);
+
+  document.getElementById('footer-mount').innerHTML = renderFooter(settings);
+
+  // Inject AdSense if enabled
+  if (settings.adsense?.enabled && settings.adsense?.publisher_id) {
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${settings.adsense.publisher_id}`;
+    s.crossOrigin = 'anonymous';
+    document.head.appendChild(s);
+  }
+
+  // ── Sidebar: Latest Headlines ────────────────────────────────
+  const latestEl = document.getElementById('sidebar-latest');
+  if (latestEl && latest.length) {
+    latestEl.innerHTML = latest.map(a => `
+      <a href="/article?slug=${a.slug}" class="sidebar-headline-item">
+        <div class="sidebar-headline-item__img">
+          ${a.primary_image_url
+            ? `<img src="${a.primary_image_url}" alt="${a.headline}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.parentElement.style.background='var(--gray-200)';this.remove()">`
+            : `<div style="background:var(--gray-200);width:100%;height:100%"></div>`}
+        </div>
+        <div class="sidebar-headline-item__body">
+          <div class="sidebar-headline-item__cat">${catLabel(a.category)}</div>
+          <div class="sidebar-headline-item__title">${a.headline}</div>
+        </div>
+      </a>`).join('');
+  }
+
+  // ── Sidebar: Trending ────────────────────────────────────────
+  const trendingEl = document.getElementById('sidebar-trending');
+  if (trendingEl && trending.length) {
+    trendingEl.innerHTML = trending.map((a, i) => `
+      <a href="/article?slug=${a.slug}" class="sidebar-trending-item">
+        <span class="sidebar-trending-num">${String(i + 1).padStart(2, '0')}</span>
+        <div class="sidebar-trending-item__title">${a.headline}</div>
+      </a>`).join('');
+  }
+
+  // ── Sidebar: Diajem TV ───────────────────────────────────────
+  const tvEl = document.getElementById('sidebar-tv-grid');
+  if (tvEl && tvVideos.length) {
+    tvEl.innerHTML = tvVideos.map(v => `
+      <a href="${v.link}" target="_blank" rel="noopener" class="sidebar-tv-item">
+        <div class="sidebar-tv-item__thumb">
+          <img src="${v.thumbnail}" alt="${v.title}" loading="lazy">
+        </div>
+        <div class="sidebar-tv-item__body">
+          <div class="sidebar-tv-item__title">${v.title}</div>
+          <div class="sidebar-tv-channel">${v.channelName || 'Diajem TV'}</div>
+        </div>
+      </a>`).join('');
+  } else if (tvEl) {
+    const msg = noChannelConfigured
+      ? 'Videos loading — channel ID required in <a href="/dashboard" style="color:var(--red)">Settings</a>'
+      : 'No videos yet — <a href="/diajem-tv" style="color:var(--red)">visit Diajem TV</a>';
+    tvEl.innerHTML = `<div style="font-size:0.75rem;color:var(--gray-400);padding:0.5rem 0">${msg}</div>`;
+  }
+
+  // ── Sidebar: Newsletter ──────────────────────────────────────
+  if (settings.newsletter?.active) {
+    document.getElementById('sidebar-newsletter').style.display = '';
+  }
+
+  // ── Sidebar: Ad slots ────────────────────────────────────────
+  function renderAdSlot(elId, location) {
+    const slot = adSlots[location];
+    const el = document.getElementById(elId);
+    if (el && slot?.code) el.innerHTML = slot.code;
+  }
+  renderAdSlot('sidebar-ad-1', 'sidebar-rect-1');
+  renderAdSlot('sidebar-ad-2', 'sidebar-rect-2');
+  renderAdSlot('sidebar-ad-leaderboard', 'sidebar-leader');
+  // Homepage leaderboard
+  const hpBanner = adSlots['homepage-banner'];
+  if (hpBanner?.code) document.getElementById('ad-homepage-banner').innerHTML = hpBanner.code;
+
+  // ── Hero Grid ────────────────────────────────────────────────
+  const heroGrid = document.getElementById('hero-grid');
+  if (featured.length > 0) {
+    heroGrid.innerHTML = `
+      <div class="hero-grid__main">
+        ${renderArticleCard(featured[0], 'hero')}
+      </div>
+      <div class="hero-grid__secondary">
+        ${featured.slice(1, 4).map(a => renderArticleCard(a)).join('')}
+      </div>`;
+  } else {
+    heroGrid.innerHTML = `<div class="empty-state"><h3>No featured articles yet</h3><p>Check back soon.</p></div>`;
+  }
+
+  // ── Category Sections ────────────────────────────────────────
+  const catOrder = ['africa', 'sports', 'caribbean', 'diaspora', 'culture', 'ai-technology', 'finance'];
+  const catNames = {
+    africa:'Africa', sports:'Sports', caribbean:'Caribbean', diaspora:'Diaspora',
+    culture:'Culture', 'ai-technology':'AI & Technology', finance:'Finance', travel:'Travel'
+  };
+
+  let catHtml = '';
+  for (const cat of catOrder) {
+    const articles = byCategory[cat] || [];
+    if (!articles.length) continue;
+    catHtml += `
+      <section class="cat-section" data-cat="${cat}">
+        <div class="cat-section__header">
+          <h2>${catNames[cat] || cat}</h2>
+          <a href="/category/${cat}">More ${catNames[cat] || cat} →</a>
+        </div>
+        <div class="cat-section__grid">
+          ${articles.map(a => renderArticleCard(a)).join('')}
+        </div>
+      </section>`;
+  }
+
+  document.getElementById('category-sections').innerHTML = catHtml || '<div class="empty-state"><h3>No content yet</h3></div>';
+
+  // ── Amazon home sidebar ──────────────────────────────────────
+  // Use the top category from byCategory, or default to 'africa'
+  const topCat = Object.keys(byCategory || {})[0] || 'africa';
+  if (typeof loadAmazonHomeSidebar === 'function') {
+    loadAmazonHomeSidebar(topCat, 'amazon-home-products');
+  }
+})();
+</script>
+</body>
+</html>

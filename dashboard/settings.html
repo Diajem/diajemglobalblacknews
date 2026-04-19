@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Diajem Dashboard</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body>
+<div class="d-layout">
+
+  <nav class="d-sidebar">
+    <div class="d-sidebar__logo"><span class="wordmark"><img src="/assets/images/diajem-logo.png" alt="Diajem Global Black News" height="38" style="height:38px;width:auto;display:block"></span><span class="sub">Editorial Dashboard</span></div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Overview</div>
+      <ul class="d-nav"><li><a href="/dashboard"><span class="icon">📊</span> Overview</a></li></ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Content</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/rss"><span class="icon">📡</span> RSS Inbox</a></li>
+        <li><a href="/dashboard/stories"><span class="icon">📋</span> Stories</a></li>
+        <li><a href="/dashboard/articles"><span class="icon">📰</span> Articles</a></li>
+        <li><a href="/dashboard/article-edit"><span class="icon">✏️</span> New Article</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Production</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/scripts"><span class="icon">🎬</span> Video Scripts</a></li>
+        <li><a href="/dashboard/media"><span class="icon">🖼️</span> Media Library</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Monetisation</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/settings" class="active"><span class="icon">⚙️</span> Settings</a></li>
+        <li><a href="/dashboard/ad-slots"><span class="icon">💰</span> Ad Slots</a></li>
+        <li><a href="/dashboard/affiliates"><span class="icon">🔗</span> Affiliates</a></li>
+        <li><a href="/dashboard/banners"><span class="icon">🖼️</span> Banners</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <ul class="d-nav"><li><a href="/" target="_blank"><span class="icon">🌍</span> View Website</a></li></ul>
+    </div>
+    <div class="d-sidebar__user">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div><div class="name" id="sidebar-user-name">Loading…</div><div class="role" id="sidebar-user-role"></div></div>
+      <button class="logout-btn" id="logout-btn">⏻</button>
+    </div>
+  </nav>
+
+  <div class="d-main">
+    <div class="d-topbar">
+      <span class="d-topbar__title">Settings</span>
+      <div class="d-topbar__actions">
+        <button class="btn btn--gold btn--sm" id="save-all-btn">Save All Settings</button>
+      </div>
+    </div>
+
+    <div class="d-content">
+      <div class="d-page-header">
+        <div><h1>Site Settings</h1><p>Configure AdSense, social links, YouTube channels, newsletter, and more. Changes go live immediately.</p></div>
+      </div>
+
+      <div id="settings-form">
+        <div style="text-align:center;padding:3rem;color:var(--text-light)">Loading…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/dashboard.js"></script>
+<script>
+let allSettings = {};
+
+initDashboard(async () => {
+  document.getElementById('save-all-btn').addEventListener('click', saveAll);
+  await loadSettings();
+});
+
+async function loadSettings() {
+  try {
+    const rows = await DashAPI.getSettings();
+    allSettings = {};
+    rows.forEach(r => { allSettings[r.key] = r.value; });
+    renderForm(rows);
+  } catch(err) {
+    document.getElementById('settings-form').innerHTML = `<p style="color:var(--red)">${err.message}</p>`;
+  }
+}
+
+function renderForm(rows) {
+  const groups = [
+    {
+      title: '🌐 Site Information',
+      keys: ['site_name', 'site_tagline', 'site_description']
+    },
+    {
+      title: '📢 Google AdSense',
+      keys: ['adsense_publisher_id', 'adsense_enabled', 'adsense_auto_ads', 'adsense_verification']
+    },
+    {
+      title: '📺 YouTube Channels',
+      keys: ['social_youtube', 'social_youtube_sports', 'youtube_news_channel_id', 'youtube_sports_channel_id']
+    },
+    {
+      title: '📱 Social Media',
+      keys: ['social_instagram', 'social_twitter', 'social_facebook', 'social_tiktok']
+    },
+    {
+      title: '📧 Newsletter',
+      keys: ['newsletter_active', 'newsletter_endpoint']
+    }
+  ];
+
+  const labelMap = {};
+  rows.forEach(r => { labelMap[r.key] = r.label; });
+  const booleanKeys = ['adsense_enabled', 'adsense_auto_ads', 'newsletter_active'];
+
+  const html = groups.map(g => `
+    <div class="panel" style="margin-bottom:1.5rem">
+      <div class="panel-header"><h2>${g.title}</h2></div>
+      <div class="panel-body">
+        <div class="form-row">
+          ${g.keys.map(key => {
+            const val = allSettings[key] || '';
+            const label = labelMap[key] || key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+            if (booleanKeys.includes(key)) {
+              return `
+                <div class="form-group">
+                  <label class="form-label" for="s_${key}">${label}</label>
+                  <select class="form-select" id="s_${key}" data-key="${key}">
+                    <option value="0" ${val !== '1' ? 'selected' : ''}>Disabled</option>
+                    <option value="1" ${val === '1' ? 'selected' : ''}>Enabled</option>
+                  </select>
+                </div>`;
+            }
+            const isLong = key.includes('description') || key.includes('verification');
+            if (isLong) {
+              return `
+                <div class="form-group" style="grid-column:1/-1">
+                  <label class="form-label" for="s_${key}">${label}</label>
+                  <textarea class="form-input" id="s_${key}" data-key="${key}" rows="3" style="resize:vertical">${val}</textarea>
+                </div>`;
+            }
+            return `
+              <div class="form-group">
+                <label class="form-label" for="s_${key}">${label}</label>
+                <input class="form-input" id="s_${key}" data-key="${key}" type="text" value="${val.replace(/"/g,'&quot;')}">
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('settings-form').innerHTML = html;
+
+  // AdSense publisher ID hint
+  const pubEl = document.getElementById('s_adsense_publisher_id');
+  if (pubEl) {
+    pubEl.parentElement.insertAdjacentHTML('beforeend',
+      '<p style="font-size:0.72rem;color:var(--text-light);margin-top:0.25rem">Your ca-pub-XXXXXXXXXX publisher ID from Google AdSense. Replacing this updates all ad units across the site.</p>');
+  }
+
+  // YouTube channel ID resolve buttons
+  ['youtube_news_channel_id', 'youtube_sports_channel_id'].forEach(key => {
+    const el = document.getElementById('s_' + key);
+    if (!el) return;
+    const handle = key.includes('sports') ? '@diajemsports' : '@diajemnews';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Auto-Resolve from YouTube';
+    btn.style.cssText = 'margin-top:0.4rem;padding:0.3rem 0.7rem;font-size:0.72rem;background:var(--primary);color:#fff;border:none;border-radius:4px;cursor:pointer';
+    btn.addEventListener('click', async () => {
+      btn.textContent = 'Resolving…';
+      btn.disabled = true;
+      try {
+        const r = await fetch(`/api/youtube-resolve?handle=${encodeURIComponent(handle)}`);
+        const d = await r.json();
+        if (d.channelId) {
+          el.value = d.channelId;
+          btn.textContent = '✓ Resolved: ' + d.channelId;
+          btn.style.background = '#1a7a3a';
+        } else {
+          btn.textContent = '✗ Could not resolve — enter ID manually';
+          btn.style.background = '#c0392b';
+          btn.disabled = false;
+        }
+      } catch(e) {
+        btn.textContent = '✗ Network error — enter ID manually';
+        btn.style.background = '#c0392b';
+        btn.disabled = false;
+      }
+    });
+    el.parentElement.appendChild(btn);
+    el.parentElement.insertAdjacentHTML('beforeend',
+      '<p style="font-size:0.68rem;color:var(--text-light);margin-top:0.3rem">Channel ID starts with UC. Find it on youtube.com/@' + handle.slice(1) + ' → About → Share channel → Copy channel ID</p>');
+  });
+}
+
+async function saveAll() {
+  const btn = document.getElementById('save-all-btn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  const updates = {};
+  document.querySelectorAll('[data-key]').forEach(el => {
+    updates[el.dataset.key] = el.value;
+  });
+
+  try {
+    await DashAPI.saveSettings(updates);
+    Toast.success('Settings saved successfully');
+  } catch(err) {
+    Toast.error(err.message);
+  }
+  btn.disabled = false;
+  btn.textContent = 'Save All Settings';
+}
+</script>
+</body>
+</html>

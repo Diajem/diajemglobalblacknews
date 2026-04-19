@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search — Diajem Global Black News</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <style>
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+    .results-count { font-size: 0.85rem; color: var(--gray-600); margin-bottom: 1.5rem; }
+    @media (max-width: 860px) { .results-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 580px) { .results-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div id="header-mount"></div>
+
+<div class="search-hero">
+  <h1>Search Diajem News</h1>
+  <div class="search-form" id="search-form-hero">
+    <input type="text" id="search-input" placeholder="Search for news, topics, people…" autocomplete="off">
+    <button id="search-btn" type="button">Search</button>
+  </div>
+</div>
+
+<main class="container" style="margin-top:2.5rem;margin-bottom:3rem">
+  <div id="results-count" class="results-count"></div>
+  <div id="results-container"></div>
+  <div id="pagination-mount"></div>
+</main>
+
+<div id="footer-mount"></div>
+
+<script src="/assets/js/api.js"></script>
+<script>
+(async function() {
+  document.getElementById('header-mount').innerHTML = renderHeader();
+  const settings = await API.getSettings().catch(() => ({}));
+  document.getElementById('footer-mount').innerHTML = renderFooter(settings);
+
+  const params = new URLSearchParams(window.location.search);
+  let q = params.get('q') || '';
+  const searchInput = document.getElementById('search-input');
+  searchInput.value = q;
+  searchInput.focus();
+
+  function doSearch() {
+    const val = searchInput.value.trim();
+    if (val) {
+      const url = new URL(window.location);
+      url.searchParams.set('q', val);
+      url.searchParams.delete('page');
+      window.history.replaceState({}, '', url);
+      q = val;
+      loadResults(1);
+    }
+  }
+
+  document.getElementById('search-btn').addEventListener('click', doSearch);
+  searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+  async function loadResults(page = 1) {
+    const container = document.getElementById('results-container');
+    const countEl = document.getElementById('results-count');
+
+    if (!q || q.length < 2) {
+      container.innerHTML = `<div class="empty-state"><h3>Enter a search term above</h3><p>Search across all Diajem Global Black News articles, topics, and stories.</p></div>`;
+      countEl.textContent = '';
+      return;
+    }
+
+    container.innerHTML = `<div class="results-grid">${[1,2,3,4,5,6].map(() => `
+      <div class="article-card" style="pointer-events:none">
+        <div class="article-card__image loading-shimmer" style="aspect-ratio:16/9"></div>
+        <div class="article-card__body">
+          <div class="loading-shimmer skeleton-text short" style="margin-bottom:0.5rem"></div>
+          <div class="loading-shimmer skeleton-text"></div>
+          <div class="loading-shimmer skeleton-text medium"></div>
+        </div>
+      </div>`).join('')}</div>`;
+    countEl.textContent = 'Searching…';
+
+    const data = await API.search(q, page).catch(() => ({ articles: [], total: 0, pagination: { page:1, pages:1 } }));
+
+    document.title = `"${q}" — Diajem Global Black News`;
+    const totalStr = data.total === 1 ? '1 result' : `${data.total.toLocaleString()} results`;
+    countEl.innerHTML = `<strong>${totalStr}</strong> for <em>"${q}"</em>`;
+
+    if (!data.articles.length) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <h3>No results found for "${q}"</h3>
+          <p>Try different keywords or browse a section below.</p>
+          <div style="margin-top:1.5rem;display:flex;gap:0.75rem;flex-wrap:wrap;justify-content:center">
+            <a href="/category/africa" class="btn btn--outline btn--sm">Africa</a>
+            <a href="/category/sports" class="btn btn--outline btn--sm">Sports</a>
+            <a href="/category/diaspora" class="btn btn--outline btn--sm">Diaspora</a>
+            <a href="/category/culture" class="btn btn--outline btn--sm">Culture</a>
+          </div>
+        </div>`;
+      document.getElementById('pagination-mount').innerHTML = '';
+      return;
+    }
+
+    container.innerHTML = `<div class="results-grid">${data.articles.map(a => renderArticleCard(a)).join('')}</div>`;
+
+    const paginEl = document.getElementById('pagination-mount');
+    paginEl.innerHTML = renderPagination(data.pagination, (p) => loadResults(p));
+    paginEl.querySelectorAll('a[data-page]').forEach(a => {
+      a.addEventListener('click', e => { e.preventDefault(); loadResults(parseInt(a.dataset.page)); window.scrollTo(0,0); });
+    });
+  }
+
+  if (q) loadResults(1);
+  else {
+    document.getElementById('results-container').innerHTML = `<div class="empty-state"><h3>What are you looking for?</h3><p>Search across all Diajem Global Black News articles.</p></div>`;
+  }
+})();
+</script>
+</body>
+</html>

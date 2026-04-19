@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diajem TV — Diajem Global Black News</title>
+  <meta name="description" content="Watch the latest videos from Diajem News and Diajem Sports on Diajem TV.">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/main.css">
+</head>
+<body>
+
+<div id="header-mount"></div>
+
+<!-- TV Hero -->
+<div class="tv-hero">
+  <div class="tv-hero__inner">
+    <h1>▶ Diajem TV</h1>
+    <p>Watch the latest videos from Diajem News and Diajem Sports</p>
+    <div class="tv-channel-tabs">
+      <button class="tv-channel-tab active" data-channel="all" id="tab-all">All Videos</button>
+      <button class="tv-channel-tab" data-channel="news" id="tab-news">Diajem News</button>
+      <button class="tv-channel-tab" data-channel="sports" id="tab-sports">Diajem Sports</button>
+    </div>
+  </div>
+</div>
+
+<!-- Video Grid -->
+<div class="tv-content">
+  <div id="tv-grid-container">
+    <div class="tv-grid" id="tv-grid">
+      ${Array.from({length:8}).map(() => `
+        <div style="border-radius:6px;overflow:hidden;border:1px solid var(--gray-100)">
+          <div class="loading-shimmer skeleton-card" style="aspect-ratio:16/9;height:auto"></div>
+          <div style="padding:0.9rem 1rem">
+            <div class="loading-shimmer skeleton-text short" style="width:60px;margin-bottom:0.4rem"></div>
+            <div class="loading-shimmer skeleton-text" style="margin-bottom:0.3rem"></div>
+            <div class="loading-shimmer skeleton-text medium"></div>
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>
+</div>
+
+<!-- Video Player Modal -->
+<div class="tv-modal-overlay hidden" id="tv-modal">
+  <div class="tv-modal-inner">
+    <button class="tv-modal-close" id="tv-modal-close">✕</button>
+    <div class="tv-modal-embed">
+      <iframe id="tv-iframe" src="" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+    </div>
+    <div style="padding:0.75rem 0">
+      <div style="color:var(--white);font-family:var(--font-serif);font-size:1rem;font-weight:700" id="tv-modal-title"></div>
+      <div style="color:rgba(255,255,255,0.5);font-size:0.75rem;margin-top:0.25rem" id="tv-modal-meta"></div>
+    </div>
+  </div>
+</div>
+
+<div id="footer-mount"></div>
+
+<script src="/assets/js/api.js"></script>
+<script>
+let currentChannel = 'all';
+let newsVideos = [];
+let sportsVideos = [];
+let allVideos = [];
+
+async function loadVideos() {
+  const [rawNews, rawSports] = await Promise.all([
+    API.getYouTubeFeed('news').catch(() => ({ _noChannel: true, videos: [] })),
+    API.getYouTubeFeed('sports').catch(() => ({ _noChannel: true, videos: [] })),
+  ]);
+  // Normalize: real videos = array; no channel configured = { _noChannel:true, videos:[] }
+  const toArr = d => Array.isArray(d) ? d : (d && Array.isArray(d.videos) ? d.videos : []);
+  window._tvNoChannel = !Array.isArray(rawNews) || !Array.isArray(rawSports);
+  newsVideos   = toArr(rawNews).map(v => ({ ...v, channelName: v.channelName || 'Diajem News',   channelType: 'news'   }));
+  sportsVideos = toArr(rawSports).map(v => ({ ...v, channelName: v.channelName || 'Diajem Sports', channelType: 'sports' }));
+  allVideos    = [...newsVideos, ...sportsVideos].sort((a, b) => new Date(b.published) - new Date(a.published));
+  renderGrid(currentChannel);
+}
+
+(async function() {
+  document.getElementById('header-mount').innerHTML = renderHeader('diajem-tv');
+
+  const settings = await API.getSettings().catch(() => ({}));
+  document.getElementById('footer-mount').innerHTML = renderFooter(settings);
+
+  await loadVideos();
+
+  // Tab switching
+  document.querySelectorAll('.tv-channel-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tv-channel-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentChannel = tab.dataset.channel;
+      renderGrid(currentChannel);
+    });
+  });
+
+  // Modal close
+  document.getElementById('tv-modal-close').addEventListener('click', closeModal);
+  document.getElementById('tv-modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('tv-modal')) closeModal();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  // Auto-refresh every 6 hours
+  setInterval(loadVideos, 6 * 60 * 60 * 1000);
+})();
+
+function renderGrid(channel) {
+  const videos = channel === 'news' ? newsVideos : channel === 'sports' ? sportsVideos : allVideos;
+  const grid = document.getElementById('tv-grid');
+
+  if (!videos.length) {
+    if (window._tvNoChannel) {
+      grid.innerHTML = `
+        <div style="grid-column:1/-1;text-align:center;padding:4rem;color:var(--gray-400)">
+          <div style="font-size:3rem;margin-bottom:1rem">▶</div>
+          <h3 style="font-family:var(--font-serif);font-size:1.3rem;color:var(--gray-600);margin-bottom:0.5rem">Videos loading — channel ID required</h3>
+          <p style="max-width:460px;margin:0 auto 1.5rem">To display real YouTube videos, add your channel IDs in the dashboard Settings tab.</p>
+          <a href="/dashboard#settings" class="btn btn--primary">Open Settings →</a>
+        </div>`;
+    } else {
+      grid.innerHTML = `
+        <div style="grid-column:1/-1;text-align:center;padding:4rem;color:var(--gray-400)">
+          <div style="font-size:3rem;margin-bottom:1rem">▶</div>
+          <h3 style="font-family:var(--font-serif);font-size:1.3rem;color:var(--gray-600);margin-bottom:0.5rem">No videos available yet</h3>
+          <p>Subscribe to our YouTube channels to be notified when new videos go live.</p>
+          <div style="display:flex;gap:1rem;justify-content:center;margin-top:1.5rem">
+            <a href="https://www.youtube.com/@diajemnews" target="_blank" rel="noopener" class="btn btn--primary">Diajem News →</a>
+            <a href="https://www.youtube.com/@diajemsports" target="_blank" rel="noopener" class="btn btn--outline">Diajem Sports →</a>
+          </div>
+        </div>`;
+    }
+    return;
+  }
+
+  grid.innerHTML = videos.map(v => `
+    <div class="tv-card" data-video-id="${v.videoId}" data-title="${escHtml(v.title)}" data-channel="${escHtml(v.channelName)}" data-published="${v.published}" style="cursor:pointer">
+      <div class="tv-card__thumb">
+        <img src="${v.thumbnail}" alt="${escHtml(v.title)}" loading="lazy">
+        <div class="tv-card__play"><span>▶</span></div>
+      </div>
+      <div class="tv-card__body">
+        <div class="tv-card__channel">${escHtml(v.channelName || 'Diajem TV')}</div>
+        <div class="tv-card__title">${escHtml(v.title)}</div>
+        <div class="tv-card__date">${formatDate(v.published)}</div>
+      </div>
+    </div>`).join('');
+
+  grid.querySelectorAll('.tv-card').forEach(card => {
+    card.addEventListener('click', () => {
+      openVideo(card.dataset.videoId, card.dataset.title, card.dataset.channel, card.dataset.published);
+    });
+  });
+}
+
+function openVideo(videoId, title, channel, published) {
+  document.getElementById('tv-iframe').src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
+  document.getElementById('tv-modal-title').textContent = title;
+  document.getElementById('tv-modal-meta').textContent = `${channel} · ${formatDate(published)}`;
+  document.getElementById('tv-modal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('tv-modal').classList.add('hidden');
+  document.getElementById('tv-iframe').src = '';
+  document.body.style.overflow = '';
+}
+
+function escHtml(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Affiliate Networks — Diajem Dashboard</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body>
+<div class="d-layout">
+
+  <nav class="d-sidebar">
+    <div class="d-sidebar__logo"><span class="wordmark"><img src="/assets/images/diajem-logo.png" alt="Diajem Global Black News" height="38" style="height:38px;width:auto;display:block"></span><span class="sub">Editorial Dashboard</span></div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Overview</div>
+      <ul class="d-nav"><li><a href="/dashboard"><span class="icon">📊</span> Overview</a></li></ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Content</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/rss"><span class="icon">📡</span> RSS Inbox</a></li>
+        <li><a href="/dashboard/stories"><span class="icon">📋</span> Stories</a></li>
+        <li><a href="/dashboard/articles"><span class="icon">📰</span> Articles</a></li>
+        <li><a href="/dashboard/article-edit"><span class="icon">✏️</span> New Article</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Production</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/scripts"><span class="icon">🎬</span> Video Scripts</a></li>
+        <li><a href="/dashboard/media"><span class="icon">🖼️</span> Media Library</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Monetisation</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/settings"><span class="icon">⚙️</span> Settings</a></li>
+        <li><a href="/dashboard/ad-slots"><span class="icon">💰</span> Ad Slots</a></li>
+        <li><a href="/dashboard/affiliates" class="active"><span class="icon">🔗</span> Affiliates</a></li>
+        <li><a href="/dashboard/banners"><span class="icon">🖼️</span> Banners</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <ul class="d-nav"><li><a href="/" target="_blank"><span class="icon">🌍</span> View Website</a></li></ul>
+    </div>
+    <div class="d-sidebar__user">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div><div class="name" id="sidebar-user-name">Loading…</div><div class="role" id="sidebar-user-role"></div></div>
+      <button class="logout-btn" id="logout-btn">⏻</button>
+    </div>
+  </nav>
+
+  <div class="d-main">
+    <div class="d-topbar">
+      <span class="d-topbar__title">Affiliate Networks</span>
+    </div>
+
+    <div class="d-content">
+      <div class="d-page-header">
+        <div>
+          <h1>Affiliate Networks Manager</h1>
+          <p>Store your affiliate credentials and tracking IDs in one place. Use the Banner Rotator to deploy affiliate creative across site ad zones.</p>
+        </div>
+      </div>
+      <div id="affiliates-mount">
+        <div style="text-align:center;padding:3rem;color:var(--text-light)">Loading…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/dashboard.js"></script>
+<script>
+const NETWORK_INFO = {
+  amazon:   { icon: '📦', desc: 'Amazon Associates — product links with commission' },
+  cj:       { icon: '🔗', desc: 'CJ Affiliates (Commission Junction)' },
+  awin:     { icon: '🌐', desc: 'Awin global affiliate network' },
+  hotels:   { icon: '🏨', desc: 'Hotels.com affiliate programme' },
+  expedia:  { icon: '✈️', desc: 'Expedia travel affiliate' },
+  booking:  { icon: '🏩', desc: 'Booking.com affiliate programme' },
+  custom1:  { icon: '⭐', desc: 'Custom affiliate network 1' },
+  custom2:  { icon: '⭐', desc: 'Custom affiliate network 2' },
+};
+
+initDashboard(async () => {
+  await loadAffiliates();
+});
+
+async function loadAffiliates() {
+  try {
+    const nets = await DashAPI.getAffiliates();
+    document.getElementById('affiliates-mount').innerHTML = `
+      <div class="panel">
+        <div class="d-table-wrap">
+          <table class="d-table">
+            <thead>
+              <tr>
+                <th style="width:180px">Network</th>
+                <th>Account ID</th>
+                <th>Tracking ID</th>
+                <th>Notes</th>
+                <th style="width:100px">Status</th>
+                <th style="width:80px">Save</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${nets.map(n => {
+                const info = NETWORK_INFO[n.network] || { icon: '🔗', desc: '' };
+                return `
+                  <tr id="net-row-${n.id}">
+                    <td>
+                      <div style="font-weight:600;font-size:0.85rem">${info.icon} ${n.label || n.network}</div>
+                      <div style="font-size:0.7rem;color:var(--text-light)">${info.desc}</div>
+                    </td>
+                    <td><input class="form-input" id="acc-${n.id}" type="text" value="${n.account_id||''}" placeholder="Account ID" style="font-size:0.82rem"></td>
+                    <td><input class="form-input" id="trk-${n.id}" type="text" value="${n.tracking_id||''}" placeholder="Tracking / Publisher ID" style="font-size:0.82rem"></td>
+                    <td><input class="form-input" id="notes-${n.id}" type="text" value="${n.notes||''}" placeholder="Notes" style="font-size:0.82rem"></td>
+                    <td>
+                      <select class="form-select" id="status-${n.id}" style="font-size:0.78rem">
+                        <option value="0" ${!n.status?'selected':''}>Inactive</option>
+                        <option value="1" ${n.status?'selected':''}>Active</option>
+                      </select>
+                    </td>
+                    <td>
+                      <button class="btn btn--gold btn--sm" onclick="saveNet(${n.id})">Save</button>
+                    </td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  } catch(err) {
+    document.getElementById('affiliates-mount').innerHTML = `<p style="color:var(--red)">${err.message}</p>`;
+  }
+}
+
+async function saveNet(id) {
+  try {
+    await DashAPI.updateAffiliate(id, {
+      account_id: document.getElementById(`acc-${id}`).value,
+      tracking_id: document.getElementById(`trk-${id}`).value,
+      notes: document.getElementById(`notes-${id}`).value,
+      status: parseInt(document.getElementById(`status-${id}`).value),
+    });
+    Toast.success('Saved');
+  } catch(err) {
+    Toast.error(err.message);
+  }
+}
+</script>
+</body>
+</html>

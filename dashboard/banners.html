@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Banner Rotator — Diajem Dashboard</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body>
+<div class="d-layout">
+
+  <nav class="d-sidebar">
+    <div class="d-sidebar__logo"><span class="wordmark"><img src="/assets/images/diajem-logo.png" alt="Diajem Global Black News" height="38" style="height:38px;width:auto;display:block"></span><span class="sub">Editorial Dashboard</span></div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Overview</div>
+      <ul class="d-nav"><li><a href="/dashboard"><span class="icon">📊</span> Overview</a></li></ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Content</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/rss"><span class="icon">📡</span> RSS Inbox</a></li>
+        <li><a href="/dashboard/stories"><span class="icon">📋</span> Stories</a></li>
+        <li><a href="/dashboard/articles"><span class="icon">📰</span> Articles</a></li>
+        <li><a href="/dashboard/article-edit"><span class="icon">✏️</span> New Article</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Production</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/scripts"><span class="icon">🎬</span> Video Scripts</a></li>
+        <li><a href="/dashboard/media"><span class="icon">🖼️</span> Media Library</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Monetisation</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/settings"><span class="icon">⚙️</span> Settings</a></li>
+        <li><a href="/dashboard/ad-slots"><span class="icon">💰</span> Ad Slots</a></li>
+        <li><a href="/dashboard/affiliates"><span class="icon">🔗</span> Affiliates</a></li>
+        <li><a href="/dashboard/banners" class="active"><span class="icon">🖼️</span> Banners</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <ul class="d-nav"><li><a href="/" target="_blank"><span class="icon">🌍</span> View Website</a></li></ul>
+    </div>
+    <div class="d-sidebar__user">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div><div class="name" id="sidebar-user-name">Loading…</div><div class="role" id="sidebar-user-role"></div></div>
+      <button class="logout-btn" id="logout-btn">⏻</button>
+    </div>
+  </nav>
+
+  <div class="d-main">
+    <div class="d-topbar">
+      <span class="d-topbar__title">Banner Rotator</span>
+      <div class="d-topbar__actions">
+        <button class="btn btn--gold btn--sm" id="add-banner-btn">+ Add Banner</button>
+      </div>
+    </div>
+
+    <div class="d-content">
+      <div class="d-page-header">
+        <div>
+          <h1>Banner Rotator</h1>
+          <p>Add multiple banners to any ad slot. The site rotates them automatically by weight. Track impressions and clicks per banner.</p>
+        </div>
+      </div>
+      <div id="banners-mount">
+        <div style="text-align:center;padding:3rem;color:var(--text-light)">Loading…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Banner Modal -->
+<div class="modal-overlay hidden" id="banner-modal">
+  <div class="modal modal--sm">
+    <div class="modal-header">
+      <h3 id="banner-modal-title">Add Banner</h3>
+      <button class="modal-close" id="banner-modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Banner Name *</label>
+          <input class="form-input" id="b-name" type="text" placeholder="e.g. Amazon Travel 300x250">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ad Slot *</label>
+          <select class="form-select" id="b-slot"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-select" id="b-type">
+            <option value="image">Image Banner</option>
+            <option value="html">HTML / Ad Code</option>
+          </select>
+        </div>
+        <div class="form-group" id="b-image-group">
+          <label class="form-label">Image URL</label>
+          <input class="form-input" id="b-image" type="text" placeholder="https://…">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Destination URL</label>
+          <input class="form-input" id="b-dest" type="text" placeholder="https://…">
+        </div>
+        <div class="form-group" id="b-code-group" style="grid-column:1/-1;display:none">
+          <label class="form-label">Ad HTML Code</label>
+          <textarea class="form-input" id="b-code" rows="4" style="font-family:monospace;font-size:0.78rem" placeholder="Paste ad network code here"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Network</label>
+          <input class="form-input" id="b-network" type="text" placeholder="amazon / awin / custom…">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Weight (1–10)</label>
+          <input class="form-input" id="b-weight" type="number" value="1" min="1" max="10">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Start Date</label>
+          <input class="form-input" id="b-start" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">End Date</label>
+          <input class="form-input" id="b-end" type="date">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn--outline" id="banner-modal-cancel">Cancel</button>
+      <button class="btn btn--gold" id="banner-save-btn">Add Banner</button>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/dashboard.js"></script>
+<script>
+let adSlots = [];
+let editBannerId = null;
+
+initDashboard(async () => {
+  adSlots = await DashAPI.getAdSlots().catch(() => []);
+  await loadBanners();
+
+  document.getElementById('add-banner-btn').addEventListener('click', () => openModal());
+  document.getElementById('banner-modal-close').addEventListener('click', closeModal);
+  document.getElementById('banner-modal-cancel').addEventListener('click', closeModal);
+  document.getElementById('banner-modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('banner-modal')) closeModal();
+  });
+  document.getElementById('banner-save-btn').addEventListener('click', saveBanner);
+
+  document.getElementById('b-type').addEventListener('change', () => {
+    const isHtml = document.getElementById('b-type').value === 'html';
+    document.getElementById('b-image-group').style.display = isHtml ? 'none' : '';
+    document.getElementById('b-code-group').style.display = isHtml ? '' : 'none';
+  });
+});
+
+function openModal(banner = null) {
+  editBannerId = banner?.id || null;
+  document.getElementById('banner-modal-title').textContent = banner ? 'Edit Banner' : 'Add Banner';
+  document.getElementById('b-name').value = banner?.name || '';
+  document.getElementById('b-image').value = banner?.image_url || '';
+  document.getElementById('b-dest').value = banner?.destination_url || '';
+  document.getElementById('b-code').value = banner?.ad_code || '';
+  document.getElementById('b-network').value = banner?.network || '';
+  document.getElementById('b-weight').value = banner?.weight || 1;
+  document.getElementById('b-start').value = banner?.start_date || '';
+  document.getElementById('b-end').value = banner?.end_date || '';
+  document.getElementById('b-type').value = banner?.type || 'image';
+
+  // Populate slot select
+  const slotSel = document.getElementById('b-slot');
+  slotSel.innerHTML = adSlots.map(s =>
+    `<option value="${s.id}" ${banner?.slot_id === s.id ? 'selected' : ''}>${s.name}</option>`
+  ).join('');
+
+  document.getElementById('banner-modal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('banner-modal').classList.add('hidden');
+  editBannerId = null;
+}
+
+async function saveBanner() {
+  const body = {
+    name: document.getElementById('b-name').value.trim(),
+    slot_id: parseInt(document.getElementById('b-slot').value),
+    type: document.getElementById('b-type').value,
+    image_url: document.getElementById('b-image').value.trim(),
+    ad_code: document.getElementById('b-code').value.trim(),
+    destination_url: document.getElementById('b-dest').value.trim(),
+    network: document.getElementById('b-network').value.trim(),
+    weight: parseInt(document.getElementById('b-weight').value) || 1,
+    start_date: document.getElementById('b-start').value,
+    end_date: document.getElementById('b-end').value,
+  };
+  if (!body.name) { Toast.error('Name is required'); return; }
+  try {
+    if (editBannerId) {
+      await DashAPI.updateBanner(editBannerId, body);
+      Toast.success('Banner updated');
+    } else {
+      await DashAPI.createBanner(body);
+      Toast.success('Banner added');
+    }
+    closeModal();
+    await loadBanners();
+  } catch(err) { Toast.error(err.message); }
+}
+
+async function loadBanners() {
+  const tbody = document.getElementById('banners-mount');
+  try {
+    const banners = await DashAPI.getBanners();
+
+    if (!banners.length) {
+      tbody.innerHTML = `
+        <div class="panel" style="text-align:center;padding:3rem;color:var(--text-light)">
+          <p style="font-size:2rem;margin-bottom:0.5rem">🖼️</p>
+          <p>No banners yet. Click "+ Add Banner" to create your first rotating banner.</p>
+        </div>`;
+      return;
+    }
+
+    tbody.innerHTML = `
+      <div class="panel">
+        <div class="d-table-wrap">
+          <table class="d-table">
+            <thead>
+              <tr>
+                <th>Banner</th>
+                <th>Slot</th>
+                <th>Network</th>
+                <th>Schedule</th>
+                <th>Weight</th>
+                <th style="text-align:center">Impr.</th>
+                <th style="text-align:center">Status</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${banners.map(b => `
+                <tr>
+                  <td>
+                    <div style="font-weight:600;font-size:0.85rem">${b.name}</div>
+                    <div style="font-size:0.72rem;color:var(--text-light)">${b.type === 'html' ? 'HTML code' : b.image_url ? '🖼️ Image' : 'No creative'}</div>
+                  </td>
+                  <td style="font-size:0.78rem">${b.slot_name || '—'}<br><span style="color:var(--text-light);font-size:0.68rem">${b.slot_location||''}</span></td>
+                  <td style="font-size:0.78rem">${b.network || '—'}</td>
+                  <td style="font-size:0.72rem;color:var(--text-light)">${b.start_date || '∞'} → ${b.end_date || '∞'}</td>
+                  <td style="text-align:center;font-weight:700">${b.weight}</td>
+                  <td style="text-align:center;font-size:0.78rem">${b.impressions}</td>
+                  <td style="text-align:center">${b.status ? '<span class="badge badge--published">Active</span>' : '<span class="badge badge--draft">Off</span>'}</td>
+                  <td class="col-actions">
+                    <button class="btn btn--outline btn--sm" onclick="editBanner(${b.id})">Edit</button>
+                    <button class="btn btn--ghost btn--sm" onclick="toggleBanner(${b.id}, ${b.status})">${b.status ? 'Pause' : 'Activate'}</button>
+                    <button class="btn btn--ghost btn--sm" onclick="deleteBanner(${b.id})" title="Delete">✕</button>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  } catch(err) {
+    tbody.innerHTML = `<p style="color:var(--red)">${err.message}</p>`;
+  }
+}
+
+async function editBanner(id) {
+  const banners = await DashAPI.getBanners().catch(() => []);
+  const banner = banners.find(b => b.id === id);
+  if (banner) openModal(banner);
+}
+
+async function toggleBanner(id, currentStatus) {
+  try {
+    await DashAPI.updateBanner(id, { status: currentStatus ? 0 : 1 });
+    Toast.success(currentStatus ? 'Banner paused' : 'Banner activated');
+    await loadBanners();
+  } catch(err) { Toast.error(err.message); }
+}
+
+async function deleteBanner(id) {
+  confirm('Delete this banner? This cannot be undone.', async () => {
+    try {
+      await DashAPI.deleteBanner(id);
+      Toast.success('Banner deleted');
+      await loadBanners();
+    } catch(err) { Toast.error(err.message); }
+  }, { title: 'Delete Banner', confirmLabel: 'Delete', danger: true });
+}
+</script>
+</body>
+</html>

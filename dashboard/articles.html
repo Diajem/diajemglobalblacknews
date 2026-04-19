@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Articles — Diajem Dashboard</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body>
+<div class="d-layout">
+
+  <nav class="d-sidebar">
+    <div class="d-sidebar__logo"><span class="wordmark"><img src="/assets/images/diajem-logo.png" alt="Diajem Global Black News" height="38" style="height:38px;width:auto;display:block"></span><span class="sub">Editorial Dashboard</span></div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Overview</div>
+      <ul class="d-nav"><li><a href="/dashboard"><span class="icon">📊</span> Overview</a></li></ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Content</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/rss"><span class="icon">📡</span> RSS Inbox</a></li>
+        <li><a href="/dashboard/stories"><span class="icon">📋</span> Stories</a></li>
+        <li><a href="/dashboard/articles" class="active"><span class="icon">📰</span> Articles</a></li>
+        <li><a href="/dashboard/article-edit"><span class="icon">✏️</span> New Article</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Production</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/scripts"><span class="icon">🎬</span> Video Scripts</a></li>
+        <li><a href="/dashboard/media"><span class="icon">🖼️</span> Media Library</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Monetisation</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/settings"><span class="icon">⚙️</span> Settings</a></li>
+        <li><a href="/dashboard/ad-slots"><span class="icon">💰</span> Ad Slots</a></li>
+        <li><a href="/dashboard/affiliates"><span class="icon">🔗</span> Affiliates</a></li>
+        <li><a href="/dashboard/banners"><span class="icon">🖼️</span> Banners</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <ul class="d-nav"><li><a href="/" target="_blank"><span class="icon">🌍</span> View Website</a></li></ul>
+    </div>
+    <div class="d-sidebar__user">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div><div class="name" id="sidebar-user-name">Loading…</div><div class="role" id="sidebar-user-role"></div></div>
+      <button class="logout-btn" id="logout-btn">⏻</button>
+    </div>
+  </nav>
+
+  <div class="d-main">
+    <div class="d-topbar">
+      <span class="d-topbar__title">Articles</span>
+      <div class="d-topbar__actions">
+        <a href="/dashboard/article-edit" class="btn btn--gold btn--sm">+ New Article</a>
+      </div>
+    </div>
+
+    <div class="d-content">
+      <div class="d-page-header">
+        <div><h1>Articles</h1><p>Manage all articles — drafts, published, and archived.</p></div>
+      </div>
+
+      <!-- Status tabs -->
+      <div style="display:flex;gap:0.5rem;margin-bottom:1rem;border-bottom:2px solid var(--border);padding-bottom:0">
+        <button class="status-tab active" data-status="" style="padding:0.45rem 1rem;border:none;background:none;font-size:0.82rem;font-weight:600;cursor:pointer;border-bottom:2px solid var(--gold);margin-bottom:-2px;color:var(--text)">All</button>
+        <button class="status-tab" data-status="draft" style="padding:0.45rem 1rem;border:none;background:none;font-size:0.82rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--text-muted)">Drafts <span id="draft-count" style="background:#f59e0b;color:#fff;border-radius:99px;padding:0 6px;font-size:0.7rem"></span></button>
+        <button class="status-tab" data-status="published" style="padding:0.45rem 1rem;border:none;background:none;font-size:0.82rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--text-muted)">Published</button>
+      </div>
+
+      <!-- Filters -->
+      <div class="d-filters">
+        <div class="d-search-input">
+          <input type="text" class="form-input" id="search-q" placeholder="Search articles…">
+        </div>
+        <select class="form-select" id="filter-status" style="display:none">
+          <option value="">All Status</option>
+          <option value="draft">Drafts</option>
+          <option value="published">Published</option>
+          <option value="archived">Archived</option>
+        </select>
+        <select class="form-select" id="filter-category">
+          <option value="">All Categories</option>
+          <option value="africa">Africa</option>
+          <option value="caribbean">Caribbean</option>
+          <option value="diaspora">Diaspora</option>
+          <option value="sports">Sports</option>
+          <option value="culture">Culture</option>
+          <option value="ai-technology">AI & Technology</option>
+          <option value="finance">Finance</option>
+          <option value="travel">Travel</option>
+          <option value="health-wellbeing">Health & Wellbeing</option>
+          <option value="diajem-tv">Diajem TV</option>
+        </select>
+        <button class="btn btn--outline btn--sm" id="search-btn">Filter</button>
+      </div>
+
+      <div class="panel">
+        <div class="d-table-wrap">
+          <table class="d-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Headline</th>
+                <th>Category</th>
+                <th>Author</th>
+                <th>Status</th>
+                <th>Featured</th>
+                <th class="col-date">Date</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="articles-tbody">
+              <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-light)">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div id="pagination-mount"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/dashboard.js"></script>
+<script>
+let currentPage = 1;
+
+// Apply URL params on load
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('status')) {
+  document.addEventListener('DOMContentLoaded', () => {
+    const el = document.getElementById('filter-status');
+    if (el) el.value = urlParams.get('status');
+  });
+}
+
+initDashboard(async () => {
+  // Status tabs
+  document.querySelectorAll('.status-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.status-tab').forEach(t => {
+        t.style.borderBottomColor = 'transparent';
+        t.style.color = 'var(--text-muted)';
+        t.classList.remove('active');
+      });
+      tab.style.borderBottomColor = 'var(--gold)';
+      tab.style.color = 'var(--text)';
+      tab.classList.add('active');
+      document.getElementById('filter-status').value = tab.dataset.status;
+      loadArticles(1);
+    });
+  });
+
+  // Apply URL filter to tabs
+  const urlStatus = urlParams.get('status');
+  if (urlStatus) {
+    document.querySelectorAll('.status-tab').forEach(tab => {
+      if (tab.dataset.status === urlStatus) tab.click();
+    });
+  }
+
+  document.getElementById('search-btn').addEventListener('click', () => loadArticles(1));
+  document.getElementById('search-q').addEventListener('keydown', e => { if(e.key==='Enter') loadArticles(1); });
+  document.getElementById('filter-category').addEventListener('change', () => loadArticles(1));
+
+  loadArticles(1);
+});
+
+async function loadArticles(page) {
+  currentPage = page;
+  const tbody = document.getElementById('articles-tbody');
+  tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-light)">Loading…</td></tr>';
+
+  const params = { page };
+  const q = document.getElementById('search-q').value.trim();
+  if (q) params.q = q;
+  const status = document.getElementById('filter-status').value;
+  if (status) params.status = status;
+  const cat = document.getElementById('filter-category').value;
+  if (cat) params.category = cat;
+
+  try {
+    const data = await DashAPI.getArticles(params);
+
+    if (!data.articles.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-light)">No articles found.</td></tr>';
+      document.getElementById('pagination-mount').innerHTML = '';
+      return;
+    }
+
+    const draftCount = data.articles.filter(a => a.status === 'draft').length;
+    document.getElementById('draft-count').textContent = draftCount || '';
+
+    tbody.innerHTML = data.articles.map(a => {
+      const wc = a.word_count || 0;
+      const tooShort = wc > 0 && wc < 200;
+      const rowBg = a.status === 'draft' ? 'background:rgba(245,158,11,0.04);' : '';
+      const wordInfo = tooShort
+        ? `<span style="color:#dc2626;font-weight:600">⚠ ${wc} words (too short)</span>`
+        : `${wc} words · ${a.read_time || 0} min read`;
+      // AI-generated warning: author is Diajem Editorial (auto-rewrite) and not manually reviewed
+      const isAiGenerated = (a.author === 'Diajem Editorial') && (a.content_type === 'breaking-news');
+      const aiBadge = isAiGenerated
+        ? `<span style="display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:4px;font-size:0.62rem;font-weight:700;padding:0.1rem 0.4rem;margin-left:0.4rem;vertical-align:middle;letter-spacing:0.03em">⚠ AI — Review Before Promoting</span>`
+        : '';
+      return `
+      <tr style="${rowBg}">
+        <td style="color:var(--text-light);font-size:0.72rem">${a.id}</td>
+        <td class="col-headline">
+          <a href="/dashboard/article-edit?id=${a.id}" style="font-weight:600;color:var(--text)">${a.headline}</a>${aiBadge}
+          <div class="sub">${wordInfo} · ${a.content_type || ''}</div>
+        </td>
+        <td>${a.category ? catBadge(a.category, a.subcategory) : '—'}</td>
+        <td style="font-size:0.8rem">${a.author || '—'}</td>
+        <td>${statusBadge(a.status)}</td>
+        <td style="text-align:center">${a.featured ? '⭐' : '—'}</td>
+        <td class="col-date">${a.status === 'published' && a.published_at ? formatDate(a.published_at, true) : formatDate(a.created_at, true)}</td>
+        <td class="col-actions">
+          ${a.status === 'draft'
+            ? `<button class="btn btn--gold publish-btn" data-id="${a.id}" style="font-weight:700;padding:0.35rem 0.9rem">✓ Publish</button>`
+            : `<button class="btn btn--ghost btn--sm unpublish-btn" data-id="${a.id}">Unpublish</button>`}
+          <a href="/dashboard/article-edit?id=${a.id}" class="btn btn--outline btn--sm">Edit</a>
+          ${a.status === 'published' ? `<a href="/article?slug=${a.slug}" target="_blank" class="btn btn--ghost btn--sm">View ↗</a>` : ''}
+          <button class="btn btn--ghost btn--sm script-btn" data-id="${a.id}" title="Generate Video Script">🎬</button>
+          <button class="btn btn--ghost btn--sm delete-btn" data-id="${a.id}" title="Delete">✕</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('.publish-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          await DashAPI.publishArticle(btn.dataset.id);
+          Toast.success('Article published');
+          loadArticles(currentPage);
+        } catch(err) { Toast.error(err.message); btn.disabled = false; }
+      });
+    });
+
+    tbody.querySelectorAll('.unpublish-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          await DashAPI.unpublishArticle(btn.dataset.id);
+          Toast.success('Article moved to draft');
+          loadArticles(currentPage);
+        } catch(err) { Toast.error(err.message); btn.disabled = false; }
+      });
+    });
+
+    tbody.querySelectorAll('.script-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        btn.textContent = '…';
+        try {
+          const r = await DashAPI.articleToScript(btn.dataset.id, { script_type: 'video' });
+          Toast.success('Video script created');
+          window.location.href = `/dashboard/scripts?id=${r.scriptId}`;
+        } catch(err) { Toast.error(err.message); btn.disabled = false; btn.textContent = '🎬 Script'; }
+      });
+    });
+
+    tbody.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        confirm('Delete this article permanently?', async () => {
+          try {
+            await DashAPI.deleteArticle(btn.dataset.id);
+            Toast.success('Article deleted');
+            loadArticles(currentPage);
+          } catch(err) { Toast.error(err.message); }
+        }, { title:'Delete Article', confirmLabel:'Delete', danger:true });
+      });
+    });
+
+    renderPagination(data.pagination, document.getElementById('pagination-mount'), (p) => loadArticles(p));
+  } catch(err) {
+    tbody.innerHTML = `<tr><td colspan="8" style="color:var(--red);padding:1rem">${err.message}</td></tr>`;
+  }
+}
+</script>
+</body>
+</html>

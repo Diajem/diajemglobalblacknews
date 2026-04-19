@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Media Library — Diajem Dashboard</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+</head>
+<body>
+<div class="d-layout">
+
+  <nav class="d-sidebar">
+    <div class="d-sidebar__logo"><span class="wordmark"><img src="/assets/images/diajem-logo.png" alt="Diajem Global Black News" height="38" style="height:38px;width:auto;display:block"></span><span class="sub">Editorial Dashboard</span></div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Overview</div>
+      <ul class="d-nav"><li><a href="/dashboard"><span class="icon">📊</span> Overview</a></li></ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Content</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/rss"><span class="icon">📡</span> RSS Inbox</a></li>
+        <li><a href="/dashboard/stories"><span class="icon">📋</span> Stories</a></li>
+        <li><a href="/dashboard/articles"><span class="icon">📰</span> Articles</a></li>
+        <li><a href="/dashboard/article-edit"><span class="icon">✏️</span> New Article</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Production</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/scripts"><span class="icon">🎬</span> Video Scripts</a></li>
+        <li><a href="/dashboard/media" class="active"><span class="icon">🖼️</span> Media Library</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Monetisation</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/settings"><span class="icon">⚙️</span> Settings</a></li>
+        <li><a href="/dashboard/ad-slots"><span class="icon">💰</span> Ad Slots</a></li>
+        <li><a href="/dashboard/affiliates"><span class="icon">🔗</span> Affiliates</a></li>
+        <li><a href="/dashboard/banners"><span class="icon">🖼️</span> Banners</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <ul class="d-nav"><li><a href="/" target="_blank"><span class="icon">🌍</span> View Website</a></li></ul>
+    </div>
+    <div class="d-sidebar__user">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div><div class="name" id="sidebar-user-name">Loading…</div><div class="role" id="sidebar-user-role"></div></div>
+      <button class="logout-btn" id="logout-btn">⏻</button>
+    </div>
+  </nav>
+
+  <div class="d-main">
+    <div class="d-topbar">
+      <span class="d-topbar__title">Media Library</span>
+      <div class="d-topbar__actions">
+        <button class="btn btn--gold btn--sm" id="upload-btn">↑ Upload Image</button>
+      </div>
+    </div>
+
+    <div class="d-content">
+      <div class="d-page-header">
+        <div><h1>Media Library</h1><p>All uploaded images. Click to copy URL or edit metadata.</p></div>
+      </div>
+
+      <!-- Upload zone -->
+      <div class="panel" id="upload-panel" style="display:none">
+        <div class="panel-header">
+          <h2>Upload Image</h2>
+          <div class="panel-actions"><button class="btn btn--ghost btn--sm" id="upload-cancel">Cancel</button></div>
+        </div>
+        <div class="panel-body">
+          <div id="drop-zone" style="border:2px dashed var(--border-dark);border-radius:var(--radius);padding:2rem;text-align:center;cursor:pointer;transition:border-color 0.2s">
+            <div style="font-size:2rem;margin-bottom:0.5rem">🖼️</div>
+            <p style="color:var(--text-muted);font-size:0.85rem">Drag & drop an image here, or click to browse</p>
+            <p style="font-size:0.72rem;color:var(--text-light);margin-top:0.3rem">Max 10MB · JPEG, PNG, WebP, GIF</p>
+            <input type="file" id="file-input" accept="image/*" style="display:none">
+          </div>
+          <div id="upload-preview" style="display:none;margin-top:1rem">
+            <img id="upload-preview-img" style="max-height:200px;max-width:100%;border-radius:4px;margin-bottom:1rem" alt="">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="up-credit">Credit / Source</label>
+                <input class="form-input" id="up-credit" type="text" placeholder="Getty Images / AFP / Photographer Name">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="up-alt">Alt Text</label>
+                <input class="form-input" id="up-alt" type="text" placeholder="Describe what's in the image…">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="up-rights">Rights Status</label>
+                <select class="form-select" id="up-rights">
+                  <option value="uncertain">Uncertain</option>
+                  <option value="licensed">Licensed</option>
+                  <option value="own">Own / Original</option>
+                  <option value="creative-commons">Creative Commons</option>
+                  <option value="public-domain">Public Domain</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn--gold" id="do-upload-btn">Upload Image</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Media Grid -->
+      <div class="media-grid" id="media-grid">
+        <div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text-light)">Loading…</div>
+      </div>
+      <div id="pagination-mount"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Media Item Detail Modal -->
+<div class="modal-overlay hidden" id="media-modal">
+  <div class="modal modal--sm">
+    <div class="modal-header">
+      <h3>Image Details</h3>
+      <button class="modal-close" id="media-modal-close">✕</button>
+    </div>
+    <div class="modal-body" id="media-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn--danger btn--sm" id="media-delete-btn">Delete</button>
+      <button class="btn btn--outline" id="media-modal-cancel">Close</button>
+      <button class="btn btn--gold" id="media-copy-btn">Copy URL</button>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/dashboard.js"></script>
+<script>
+let currentPage = 1;
+let selectedMedia = null;
+let uploadFile = null;
+
+initDashboard(async () => {
+  // Upload toggle
+  document.getElementById('upload-btn').addEventListener('click', () => {
+    document.getElementById('upload-panel').style.display = '';
+  });
+  document.getElementById('upload-cancel').addEventListener('click', () => {
+    document.getElementById('upload-panel').style.display = 'none';
+    resetUpload();
+  });
+
+  // Drop zone
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--gold)'; });
+  dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = ''; });
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.style.borderColor = '';
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) showPreview(file);
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) showPreview(fileInput.files[0]);
+  });
+
+  // Upload action
+  document.getElementById('do-upload-btn').addEventListener('click', doUpload);
+
+  // Modal
+  document.getElementById('media-modal-close').addEventListener('click', closeMediaModal);
+  document.getElementById('media-modal-cancel').addEventListener('click', closeMediaModal);
+  document.getElementById('media-modal').addEventListener('click', e => { if(e.target===document.getElementById('media-modal')) closeMediaModal(); });
+
+  document.getElementById('media-copy-btn').addEventListener('click', () => {
+    if (selectedMedia?.url) {
+      navigator.clipboard.writeText(window.location.origin + selectedMedia.url).then(() => Toast.success('URL copied!'));
+    }
+  });
+
+  document.getElementById('media-delete-btn').addEventListener('click', async () => {
+    if (!selectedMedia) return;
+    confirm('Delete this image? This cannot be undone.', async () => {
+      try {
+        await DashAPI.deleteMedia(selectedMedia.id);
+        Toast.success('Image deleted');
+        closeMediaModal();
+        loadMedia(currentPage);
+      } catch(err) { Toast.error(err.message); }
+    }, { title:'Delete Image', confirmLabel:'Delete', danger:true });
+  });
+
+  loadMedia(1);
+});
+
+function showPreview(file) {
+  uploadFile = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById('upload-preview-img').src = e.target.result;
+    document.getElementById('upload-preview').style.display = '';
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetUpload() {
+  uploadFile = null;
+  document.getElementById('file-input').value = '';
+  document.getElementById('upload-preview').style.display = 'none';
+  document.getElementById('up-credit').value = '';
+  document.getElementById('up-alt').value = '';
+  document.getElementById('up-rights').value = 'uncertain';
+}
+
+async function doUpload() {
+  if (!uploadFile) { Toast.error('No file selected'); return; }
+  const btn = document.getElementById('do-upload-btn');
+  btn.disabled = true;
+  btn.textContent = 'Uploading…';
+
+  const fd = new FormData();
+  fd.append('image', uploadFile);
+  fd.append('credit', document.getElementById('up-credit').value);
+  fd.append('alt_text', document.getElementById('up-alt').value);
+  fd.append('rights_status', document.getElementById('up-rights').value);
+
+  try {
+    const res = await fetch('/api/dashboard/media/upload', {
+      method: 'POST',
+      credentials: 'include',
+      body: fd
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    Toast.success('Image uploaded!');
+    document.getElementById('upload-panel').style.display = 'none';
+    resetUpload();
+    loadMedia(1);
+  } catch(err) {
+    Toast.error('Upload failed: ' + err.message);
+  }
+  btn.disabled = false;
+  btn.textContent = 'Upload Image';
+}
+
+async function loadMedia(page) {
+  currentPage = page;
+  const grid = document.getElementById('media-grid');
+  grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text-light)">Loading…</div>';
+
+  try {
+    const data = await DashAPI.getMedia({ page });
+
+    if (!data.items.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text-light)"><div style="font-size:2.5rem;margin-bottom:0.5rem">🖼️</div><p>No images uploaded yet. Click "Upload Image" to add your first.</p></div>';
+      document.getElementById('pagination-mount').innerHTML = '';
+      return;
+    }
+
+    grid.innerHTML = data.items.map(item => `
+      <div class="media-item" data-id="${item.id}">
+        <img class="media-item__thumb" src="${item.url}" alt="${item.alt_text || ''}" loading="lazy" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%2275%22><rect fill=%22%23eee%22 width=%22100%22 height=%2275%22/><text x=%2250%25%22 y=%2250%25%22 font-size=%2212%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22 fill=%22%23999%22>No preview</text></svg>'">
+        <div class="media-item__info">
+          <div class="media-item__name" title="${item.original_name || item.filename}">${item.original_name || item.filename}</div>
+          ${item.credit ? `<div style="font-size:0.65rem;color:var(--text-light)">${item.credit}</div>` : ''}
+        </div>
+      </div>`).join('');
+
+    grid.querySelectorAll('.media-item').forEach(el => {
+      el.addEventListener('click', () => {
+        const item = data.items.find(i => i.id == el.dataset.id);
+        if (item) openMediaModal(item);
+      });
+    });
+
+    renderPagination(data.pagination, document.getElementById('pagination-mount'), (p) => loadMedia(p));
+  } catch(err) {
+    grid.innerHTML = `<div style="grid-column:1/-1;color:var(--red);padding:1rem">${err.message}</div>`;
+  }
+}
+
+function openMediaModal(item) {
+  selectedMedia = item;
+  document.getElementById('media-modal').classList.remove('hidden');
+  const body = document.getElementById('media-modal-body');
+
+  const sizeStr = item.file_size ? (item.file_size < 1024*1024 ? `${Math.round(item.file_size/1024)}KB` : `${(item.file_size/1024/1024).toFixed(1)}MB`) : '';
+
+  body.innerHTML = `
+    <img src="${item.url}" alt="${item.alt_text || ''}" style="width:100%;max-height:250px;object-fit:contain;background:var(--cream);border-radius:4px;margin-bottom:1rem">
+    <div style="display:flex;flex-direction:column;gap:0.75rem">
+      <div>
+        <div class="form-label">URL</div>
+        <input type="text" class="form-input" value="${window.location.origin + item.url}" readonly style="font-size:0.78rem">
+      </div>
+      <div class="form-row">
+        <div>
+          <div class="form-label">Original Name</div>
+          <div style="font-size:0.82rem">${item.original_name || item.filename}</div>
+        </div>
+        <div>
+          <div class="form-label">Size</div>
+          <div style="font-size:0.82rem">${sizeStr || '—'}</div>
+        </div>
+        <div>
+          <div class="form-label">Uploaded</div>
+          <div style="font-size:0.82rem">${formatDate(item.uploaded_at, true)}</div>
+        </div>
+      </div>
+      <div>
+        <label class="form-label" for="m-credit">Credit</label>
+        <input class="form-input" id="m-credit" type="text" value="${item.credit || ''}" placeholder="Source / photographer">
+      </div>
+      <div>
+        <label class="form-label" for="m-alt">Alt Text</label>
+        <input class="form-input" id="m-alt" type="text" value="${item.alt_text || ''}" placeholder="Describe the image">
+      </div>
+      <div>
+        <label class="form-label" for="m-rights">Rights Status</label>
+        <select class="form-select" id="m-rights">
+          <option value="uncertain" ${(item.rights_status||'uncertain')==='uncertain'?'selected':''}>Uncertain</option>
+          <option value="licensed" ${item.rights_status==='licensed'?'selected':''}>Licensed</option>
+          <option value="own" ${item.rights_status==='own'?'selected':''}>Own / Original</option>
+          <option value="creative-commons" ${item.rights_status==='creative-commons'?'selected':''}>Creative Commons</option>
+          <option value="public-domain" ${item.rights_status==='public-domain'?'selected':''}>Public Domain</option>
+        </select>
+      </div>
+      <button class="btn btn--primary btn--sm" id="m-save-btn">Save Metadata</button>
+    </div>`;
+
+  document.getElementById('m-save-btn').addEventListener('click', async () => {
+    try {
+      await DashAPI.updateMedia(item.id, {
+        credit: document.getElementById('m-credit').value,
+        alt_text: document.getElementById('m-alt').value,
+        rights_status: document.getElementById('m-rights').value,
+      });
+      Toast.success('Metadata saved');
+    } catch(err) { Toast.error(err.message); }
+  });
+}
+
+function closeMediaModal() {
+  document.getElementById('media-modal').classList.add('hidden');
+  selectedMedia = null;
+}
+</script>
+</body>
+</html>

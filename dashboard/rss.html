@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RSS Feeds & Inbox — Diajem Dashboard</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+  <style>
+    .feed-status-row { display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; }
+    .feed-last-fetch { font-size:0.72rem; color:var(--text-muted); }
+    .feed-error { font-size:0.72rem; color:var(--red); font-weight:600; }
+    .inbox-item { display:flex; gap:0.75rem; padding:0.9rem 0; border-bottom:1px solid var(--border); align-items:flex-start; }
+    .inbox-item:last-child { border-bottom:none; }
+    .inbox-item__thumb { width:80px; min-width:80px; height:56px; border-radius:3px; object-fit:cover; background:var(--bg-light); flex-shrink:0; }
+    .inbox-item__content { flex:1; min-width:0; }
+    .inbox-item__source { font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--gold-dark); margin-bottom:0.2rem; }
+    .inbox-item__title { font-size:0.88rem; font-weight:700; line-height:1.35; margin-bottom:0.25rem; color:var(--text); }
+    .inbox-item__desc { font-size:0.78rem; color:var(--text-muted); line-height:1.4; margin-bottom:0.3rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .inbox-item__meta { font-size:0.7rem; color:var(--text-light); display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap; }
+    .inbox-item__actions { display:flex; flex-direction:column; gap:0.35rem; flex-shrink:0; }
+    .fetch-log { font-size:0.78rem; max-height:200px; overflow-y:auto; background:var(--bg-light); border-radius:4px; padding:0.6rem 0.75rem; margin-top:0.5rem; }
+    .fetch-log p { margin:0 0 0.25rem 0; }
+    .last-auto-fetch { font-size:0.75rem; color:var(--text-muted); margin-left:auto; }
+  </style>
+</head>
+<body>
+<div class="d-layout">
+
+  <nav class="d-sidebar">
+    <div class="d-sidebar__logo"><span class="wordmark"><img src="/assets/images/diajem-logo.png" alt="Diajem Global Black News" height="38" style="height:38px;width:auto;display:block"></span><span class="sub">Editorial Dashboard</span></div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Overview</div>
+      <ul class="d-nav"><li><a href="/dashboard"><span class="icon">📊</span> Overview</a></li></ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Content</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/rss" class="active"><span class="icon">📡</span> RSS Inbox</a></li>
+        <li><a href="/dashboard/stories"><span class="icon">📋</span> Stories</a></li>
+        <li><a href="/dashboard/articles"><span class="icon">📰</span> Articles</a></li>
+        <li><a href="/dashboard/article-edit"><span class="icon">✏️</span> New Article</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Production</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/scripts"><span class="icon">🎬</span> Video Scripts</a></li>
+        <li><a href="/dashboard/media"><span class="icon">🖼️</span> Media Library</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <div class="d-sidebar__section-label">Monetisation</div>
+      <ul class="d-nav">
+        <li><a href="/dashboard/settings"><span class="icon">⚙️</span> Settings</a></li>
+        <li><a href="/dashboard/ad-slots"><span class="icon">💰</span> Ad Slots</a></li>
+        <li><a href="/dashboard/affiliates"><span class="icon">🔗</span> Affiliates</a></li>
+        <li><a href="/dashboard/banners"><span class="icon">🖼️</span> Banners</a></li>
+      </ul>
+    </div>
+    <div class="d-sidebar__section">
+      <ul class="d-nav"><li><a href="/" target="_blank"><span class="icon">🌍</span> View Website</a></li></ul>
+    </div>
+    <div class="d-sidebar__user">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div><div class="name" id="sidebar-user-name">Loading…</div><div class="role" id="sidebar-user-role"></div></div>
+      <button class="logout-btn" id="logout-btn" title="Log out">⏻</button>
+    </div>
+  </nav>
+
+  <div class="d-main">
+    <div class="d-topbar">
+      <span class="d-topbar__title">RSS Feeds & Inbox</span>
+      <div class="d-topbar__actions" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+        <span class="last-auto-fetch" id="last-fetch-label">Last auto-fetch: checking…</span>
+        <button class="btn btn--outline btn--sm" id="fetch-all-btn">📡 Fetch All Feeds Now</button>
+        <button class="btn btn--gold btn--sm" id="rewrite-all-btn">✦ Rewrite All Pending</button>
+      </div>
+    </div>
+
+    <div class="d-content">
+
+      <!-- Tabs -->
+      <div style="display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:1.5rem">
+        <button class="btn btn--ghost tab-btn active-tab" id="tab-inbox" style="border-radius:4px 4px 0 0;border-bottom:2px solid var(--black);margin-bottom:-2px;color:var(--text);font-weight:700">
+          Inbox <span id="inbox-count" style="font-size:0.75rem;color:var(--text-muted)">(…)</span>
+        </button>
+        <button class="btn btn--ghost tab-btn" id="tab-feeds" style="border-radius:4px 4px 0 0">
+          Manage Feeds <span id="feeds-count" style="font-size:0.75rem;color:var(--text-muted)">(…)</span>
+        </button>
+      </div>
+
+      <!-- Fetch Progress bar -->
+      <div id="fetch-bar" style="display:none;background:var(--bg-light);border:1px solid var(--border);border-radius:4px;padding:0.75rem 1rem;margin-bottom:1rem">
+        <div style="font-size:0.82rem;font-weight:600;margin-bottom:0.4rem">📡 Fetching feeds…</div>
+        <div class="fetch-log" id="fetch-log"></div>
+      </div>
+
+      <!-- Inbox Panel -->
+      <div id="panel-inbox">
+        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem;flex-wrap:wrap">
+          <select class="form-select" id="inbox-feed-filter" style="max-width:220px">
+            <option value="">All Feeds</option>
+          </select>
+          <button class="btn btn--outline btn--sm" id="refresh-inbox-btn">↻ Refresh</button>
+          <span style="font-size:0.78rem;color:var(--text-muted)" id="inbox-status"></span>
+        </div>
+        <div class="inbox-list" id="inbox-list">
+          <div style="text-align:center;padding:3rem;color:var(--text-light)">Loading RSS inbox…</div>
+        </div>
+        <div id="inbox-pagination"></div>
+      </div>
+
+      <!-- Feeds Panel -->
+      <div id="panel-feeds" style="display:none">
+        <div class="panel">
+          <div class="panel-header"><h2>Registered RSS Feeds</h2></div>
+          <div class="d-table-wrap">
+            <table class="d-table">
+              <thead>
+                <tr>
+                  <th>Feed Name</th>
+                  <th>Category</th>
+                  <th>Status</th>
+                  <th>Last Fetched</th>
+                  <th>Items</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="feeds-tbody">
+                <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-light)">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/dashboard.js"></script>
+<script>
+let currentInboxPage = 1;
+let currentFeedFilter = '';
+
+initDashboard(async () => {
+  // Tab switching
+  const tabInbox  = document.getElementById('tab-inbox');
+  const tabFeeds  = document.getElementById('tab-feeds');
+  const panelInbox  = document.getElementById('panel-inbox');
+  const panelFeeds  = document.getElementById('panel-feeds');
+
+  function activateTab(which) {
+    if (which === 'inbox') {
+      tabInbox.style.cssText = 'border-radius:4px 4px 0 0;border-bottom:2px solid var(--black);margin-bottom:-2px;color:var(--text);font-weight:700';
+      tabFeeds.style.cssText = '';
+      panelInbox.style.display = '';
+      panelFeeds.style.display = 'none';
+    } else {
+      tabFeeds.style.cssText = 'border-radius:4px 4px 0 0;border-bottom:2px solid var(--black);margin-bottom:-2px;color:var(--text);font-weight:700';
+      tabInbox.style.cssText = '';
+      panelFeeds.style.display = '';
+      panelInbox.style.display = 'none';
+      loadFeeds();
+    }
+  }
+
+  tabInbox.addEventListener('click', () => activateTab('inbox'));
+  tabFeeds.addEventListener('click', () => activateTab('feeds'));
+
+  // Fetch All Feeds
+  document.getElementById('fetch-all-btn').addEventListener('click', fetchAll);
+
+  // Rewrite All Pending
+  document.getElementById('rewrite-all-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('rewrite-all-btn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Rewriting…';
+    try {
+      const result = await DashAPI.rewritePending();
+      Toast.success(result.message || `Rewriting ${result.total} items in background — check Articles → Drafts`);
+      // Refresh inbox after a short delay
+      setTimeout(() => loadInbox(1), 3000);
+    } catch (err) {
+      Toast.error('Rewrite failed: ' + err.message);
+    }
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.textContent = '✦ Rewrite All Pending';
+    }, 5000);
+  });
+
+  async function fetchAll() {
+    const bar = document.getElementById('fetch-bar');
+    const log = document.getElementById('fetch-log');
+    const btn = document.getElementById('fetch-all-btn');
+    bar.style.display = '';
+    log.innerHTML = '<p style="color:var(--text-muted)">Starting fetch…</p>';
+    btn.disabled = true;
+    btn.textContent = '⏳ Fetching…';
+
+    try {
+      const results = await DashAPI.fetchAllFeeds();
+      let html = '';
+      let totalSaved = 0;
+      for (const r of results) {
+        const color = r.success ? 'var(--green)' : 'var(--red)';
+        const icon  = r.success ? '✓' : '✗';
+        html += `<p style="color:${color};margin-bottom:0.2rem">${icon} <strong>${r.feed.name}</strong>: ${r.saved} new (${r.found} found)${r.error ? ' <span style="color:var(--red)">— ' + r.error + '</span>' : ''}</p>`;
+        totalSaved += r.saved || 0;
+      }
+      log.innerHTML = html;
+      const now = new Date().toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+      document.getElementById('last-fetch-label').textContent = `Last fetch: ${now} — ${totalSaved} new items`;
+      Toast.success(`Fetch complete — ${results.filter(r=>r.success).length}/${results.length} feeds OK, ${totalSaved} new items`);
+      loadInbox(1);
+    } catch(err) {
+      log.innerHTML = `<p style="color:var(--red)">Error: ${err.message}</p>`;
+      Toast.error('Fetch failed: ' + err.message);
+    }
+    btn.disabled = false;
+    btn.textContent = '📡 Fetch All Feeds Now';
+  }
+
+  // Load feeds for filter dropdown
+  async function loadFeedsFilter() {
+    try {
+      const feeds = await DashAPI.getRssFeeds();
+      const sel = document.getElementById('inbox-feed-filter');
+      document.getElementById('feeds-count').textContent = `(${feeds.length})`;
+      for (const f of feeds) {
+        const opt = document.createElement('option');
+        opt.value = f.feed_id;
+        opt.textContent = f.name + (f.active ? '' : ' [off]');
+        sel.appendChild(opt);
+      }
+    } catch(e) {}
+  }
+
+  document.getElementById('inbox-feed-filter').addEventListener('change', (e) => {
+    currentFeedFilter = e.target.value;
+    loadInbox(1);
+  });
+  document.getElementById('refresh-inbox-btn').addEventListener('click', () => loadInbox(1));
+
+  // Show last fetch time
+  try {
+    const feeds = await DashAPI.getRssFeeds();
+    const fetched = feeds.filter(f => f.last_fetched).map(f => new Date(f.last_fetched));
+    if (fetched.length) {
+      const latest = new Date(Math.max(...fetched));
+      const ago = Math.round((Date.now() - latest) / 60000);
+      document.getElementById('last-fetch-label').textContent = `Last auto-fetch: ${ago < 1 ? 'just now' : ago + ' min ago'} (${latest.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})})`;
+    } else {
+      document.getElementById('last-fetch-label').textContent = 'Last auto-fetch: Never — click Fetch All to start';
+    }
+  } catch(e) {}
+
+  await loadFeedsFilter();
+  await loadInbox(1);
+});
+
+async function loadInbox(page) {
+  currentInboxPage = page;
+  const list = document.getElementById('inbox-list');
+  list.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--text-light)">Loading…</div>';
+
+  const params = { page };
+  if (currentFeedFilter) params.feed = currentFeedFilter;
+
+  try {
+    const data = await DashAPI.getInbox(params);
+    const countEl = document.getElementById('inbox-count');
+    if (countEl) countEl.textContent = `(${data.pagination.total})`;
+
+    const statusEl = document.getElementById('inbox-status');
+    if (statusEl) statusEl.textContent = data.pagination.total + ' unimported items';
+
+    if (!data.items.length) {
+      list.innerHTML = `<div style="text-align:center;padding:3rem;color:var(--text-light)">
+        <div style="font-size:2.5rem;margin-bottom:0.75rem">📭</div>
+        <p style="font-weight:600;margin-bottom:0.4rem">Inbox is empty</p>
+        <p style="font-size:0.82rem">Click <strong>Fetch All Feeds Now</strong> to pull the latest news from all sources.</p>
+      </div>`;
+      document.getElementById('inbox-pagination').innerHTML = '';
+      return;
+    }
+
+    list.innerHTML = data.items.map(item => {
+      const date = item.published_date
+        ? new Date(item.published_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
+        : '';
+      const cat = item.default_category
+        ? `<span style="background:var(--bg-light);padding:0.1rem 0.4rem;border-radius:3px;font-size:0.65rem">${item.default_category}</span>`
+        : '';
+      return `
+        <div class="inbox-item" id="inbox-item-${item.id}">
+          <div style="position:relative;flex-shrink:0">
+            ${item.source_image
+              ? `<img class="inbox-item__thumb" src="${item.source_image}" alt="" loading="lazy" onerror="this.style.display='none'">
+                 <span style="position:absolute;bottom:0;left:0;right:0;background:#ffc107;color:#7a4f00;font-size:0.56rem;font-weight:700;text-align:center;padding:1px 3px;letter-spacing:0.04em;line-height:1.4">IMAGE UNVERIFIED</span>`
+              : '<div class="inbox-item__thumb" style="background:var(--bg-light);border-radius:3px"></div>'}
+          </div>
+          <div class="inbox-item__content">
+            <div class="inbox-item__source">${item.feed_name || item.feed_key || 'Feed'}</div>
+            <div class="inbox-item__title">${item.source_title}</div>
+            ${item.source_description ? `<div class="inbox-item__desc">${item.source_description}</div>` : ''}
+            <div class="inbox-item__meta">
+              ${date ? `📅 ${date}` : ''}
+              ${cat}
+              <a href="${item.source_url}" target="_blank" rel="noopener" style="color:var(--gold-dark)">Source ↗</a>
+            </div>
+          </div>
+          <div class="inbox-item__actions">
+            <button class="btn btn--gold btn--sm import-btn" data-id="${item.id}" title="Convert to Story for rewriting">Convert to Story</button>
+            <button class="btn btn--ghost btn--sm dismiss-btn" data-id="${item.id}" title="Dismiss">✕ Dismiss</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    // Wire up Convert to Story buttons
+    list.querySelectorAll('.import-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const origText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '…';
+        try {
+          await DashAPI.importItem(btn.dataset.id);
+          const row = document.getElementById(`inbox-item-${btn.dataset.id}`);
+          if (row) {
+            row.style.opacity = '0.5';
+            row.style.pointerEvents = 'none';
+            const actDiv = row.querySelector('.inbox-item__actions');
+            if (actDiv) actDiv.innerHTML = '<span style="font-size:0.72rem;color:var(--green)">✓ Added to Stories</span>';
+          }
+          Toast.success('Added to Stories inbox — go to Stories to rewrite');
+        } catch(err) {
+          Toast.error(err.message);
+          btn.disabled = false;
+          btn.textContent = origText;
+        }
+      });
+    });
+
+    // Wire up Dismiss buttons
+    list.querySelectorAll('.dismiss-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          await DashAPI.dismissItem(btn.dataset.id);
+          document.getElementById(`inbox-item-${btn.dataset.id}`)?.remove();
+        } catch(err) { Toast.error(err.message); }
+      });
+    });
+
+    renderPagination(data.pagination, document.getElementById('inbox-pagination'), (p) => loadInbox(p));
+  } catch(err) {
+    list.innerHTML = `<div style="text-align:center;padding:2rem;color:var(--red)">Error: ${err.message}</div>`;
+  }
+}
+
+async function loadFeeds() {
+  const tbody = document.getElementById('feeds-tbody');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-light)">Loading…</td></tr>';
+
+  try {
+    const feeds = await DashAPI.getRssFeeds();
+    tbody.innerHTML = feeds.map(f => {
+      const lastFetch = f.last_fetched
+        ? new Date(f.last_fetched).toLocaleString('en-GB', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+        : '<span style="color:var(--red);font-weight:600">Never fetched</span>';
+      return `
+      <tr id="feed-row-${f.id}">
+        <td class="col-headline">
+          <a href="${f.url}" target="_blank" rel="noopener" class="d-table-link">${f.name}</a>
+          <div style="max-width:320px;font-size:0.68rem;color:var(--text-light);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${f.url}</div>
+          <div class="feed-error" id="feed-err-${f.id}" style="display:none"></div>
+        </td>
+        <td>${f.default_category || '—'}</td>
+        <td><span class="status-badge ${f.active ? 'status-badge--published' : 'status-badge--archived'}">${f.active ? 'Active' : 'Inactive'}</span></td>
+        <td class="col-date feed-last-fetch" id="feed-last-${f.id}">${lastFetch}</td>
+        <td>${f.total_items_fetched || 0}</td>
+        <td class="col-actions">
+          <button class="btn btn--outline btn--sm fetch-one-btn" data-feedid="${f.feed_id}" data-name="${f.name}">Fetch Now</button>
+          <button class="btn btn--ghost btn--sm toggle-btn" data-id="${f.id}" data-active="${f.active}">${f.active ? 'Disable' : 'Enable'}</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('.fetch-one-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const errEl = document.getElementById(`feed-err-${btn.closest('tr').id.replace('feed-row-', '')}`);
+        const lastEl = document.getElementById(`feed-last-${btn.closest('tr').id.replace('feed-row-', '')}`);
+        btn.disabled = true;
+        btn.textContent = '⏳ Fetching…';
+        if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+        try {
+          const r = await DashAPI.fetchFeed(btn.dataset.feedid);
+          const now = new Date().toLocaleString('en-GB', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+          if (lastEl) lastEl.innerHTML = now;
+          Toast.success(`${r.feed.name}: ${r.saved} new items (${r.found} found)`);
+          loadInbox(1);
+        } catch(err) {
+          if (errEl) { errEl.textContent = '✗ ' + err.message; errEl.style.display = ''; }
+          Toast.error(btn.dataset.name + ': ' + err.message);
+        }
+        btn.disabled = false;
+        btn.textContent = 'Fetch Now';
+      });
+    });
+
+    tbody.querySelectorAll('.toggle-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const active = btn.dataset.active === '1' ? 0 : 1;
+        try {
+          await DashAPI.updateFeed(btn.dataset.id, { active });
+          Toast.success(`Feed ${active ? 'enabled' : 'disabled'}`);
+          loadFeeds();
+        } catch(err) { Toast.error(err.message); }
+      });
+    });
+  } catch(err) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--red);padding:1rem">Error: ${err.message}</td></tr>`;
+  }
+}
+</script>
+</body>
+</html>

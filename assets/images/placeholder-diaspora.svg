@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#2d1b4e"/>
+  <rect x="0" y="0" width="1200" height="6" fill="#C9A84C"/>
+  <rect x="0" y="624" width="1200" height="6" fill="#C9A84C"/>
+  <text x="600" y="260" font-family="Georgia, serif" font-size="80" font-weight="bold" fill="#C9A84C" text-anchor="middle" opacity="0.35">DIAJEM</text>
+  <text x="600" y="360" font-family="Georgia, serif" font-size="38" fill="#C9A84C" text-anchor="middle" opacity="0.9">DIASPORA</text>
+  <text x="600" y="410" font-family="Arial, sans-serif" font-size="20" fill="#C9A84C" text-anchor="middle" opacity="0.55">Global Black News</text>
+</svg>
