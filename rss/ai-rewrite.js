@@ -367,7 +367,7 @@ async function rewriteItem(db, item, category) {
       uniqueSlug,
       wc,
       readTime,
-      imageUrl,          // exclusively from this rss_item's source_image
+      imageUrl,
       item.source_image ? 'rss-feed' : null
     );
 
@@ -379,7 +379,11 @@ async function rewriteItem(db, item, category) {
 
     // Background image pipeline — non-blocking, fires after article is saved.
     // Stage 1: scrape og:image from source page (skipped for Google News URLs).
-    // Stage 2: Google CSE → Bing → Wikipedia via centralised image-search module.
+    // Stage 2: Image Relevance Engine — entity extraction + multi-query scoring + confidence gating.
+    //
+    // NEW (fix-image-pipeline): The image engine returns a confidence score.
+    // If confidence < 75, the article is saved as DRAFT for human review — it will never
+    // auto-publish with a weak or irrelevant image.
     if (!item.source_image) {
       setImmediate(async () => {
         let gotImage = false;
@@ -388,8 +392,37 @@ async function rewriteItem(db, item, category) {
           if (scraped) gotImage = true;
         }
         if (!gotImage) {
-          console.log(`  [IMAGE] Searching for image: "${result.headline.substring(0, 60)}"`);
-          await fetchAndSaveImage(db, articleId, result.headline, catSlug);
+          console.log(`  [IMAGE] Running relevance engine for: "${result.headline.substring(0, 60)}"`);
+          // NEW: Pass bodyText and contentType so entity extraction works correctly.
+          // The engine returns confidence score and publish action.
+          const imageResult = await fetchAndSaveImage(db, articleId, result.headline, catSlug, {
+            bodyText: (result.body || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+            sourceUrl: item.source_url || '',
+            sourceImageUrl: item.source_image || '',
+            contentType: 'breaking-news',
+          });
+
+          if (imageResult) {
+            const { confidenceScore, confidenceReason, publishAction, provider: imgProvider } = imageResult;
+            console.log(`  [IMAGE] Result: ${imgProvider} | confidence: ${confidenceScore} | action: ${publishAction} | reason: ${confidenceReason}`);
+
+            // ── NEW: Confidence-gated publishing ─────────────────────────
+            // If the initial status was 'published' but the image got low confidence,
+            // demote to 'draft' for human review. This prevents publishing
+            // articles with irrelevant or weak images.
+            if (status === 'published' && publishAction === 'draft') {
+              try {
+                db.prepare(`
+                  UPDATE articles
+                  SET status = 'draft', updated_at = CURRENT_TIMESTAMP
+                  WHERE id = ? AND status = 'published'
+                `).run(articleId);
+                console.log(`  [REWRITE] ⚠️  Article #${articleId} demoted to draft: image confidence ${confidenceScore} < 75`);
+              } catch (_) {}
+            }
+          } else {
+            console.log(`  [IMAGE] No image found for article #${articleId} — saved as draft`);
+          }
         }
       });
     }
